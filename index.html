@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shah Alam Roll Tracker V2.0</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+    header .sub { font-size: 0.74rem; color: var(--muted); }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .container { max-width: 620px; margin: 0 auto; padding: 12px 14px; }
+
+    /* Mini Dashboard */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 0.66rem; color: var(--muted); margin-top: 2px; }
+
+    /* Main Nav Tabs */
+    .main-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .nav-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .nav-btn.active { background: var(--primary-dark); color: #fff; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+    label:first-of-type { margin-top: 0; }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    input[readonly] { background: #162032; color: #cbd5e1; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Sub Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 9px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary-dark); color: #fff; }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.93rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary-dark); color: #fff; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-warning { background: var(--warning); color: #451a03; }
+    .btn-danger  { background: var(--danger); color: #fff; }
+    .btn-ghost   { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 10px; font-size: 0.78rem; width: auto; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .badge-draf  { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-sheet { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-excel { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .badge-online  { background: rgba(34, 197, 94, 0.18); color: var(--success); padding: 2px 7px; border-radius: 99px; font-size: 0.7rem; }
+    .badge-offline { background: rgba(245, 158, 11, 0.18); color: var(--warning); padding: 2px 7px; border-radius: 99px; font-size: 0.7rem; }
+
+    /* Staging List (Draf) */
+    .staging-list {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .roll-item {
+      display: grid;
+      grid-template-columns: 1fr 84px 36px;
+      gap: 8px;
+      align-items: center;
+      background: var(--card-2);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .roll-info { font-size: 0.84rem; }
+    .roll-info strong { color: var(--primary); font-size: 0.94rem; }
+    .roll-info span.meta { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .roll-len-input { padding: 6px 8px; font-size: 0.88rem; text-align: center; }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      height: 34px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    /* Lot Monitor Cards */
+    .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--primary-dark); color: #fff; border-color: var(--primary); }
+
+    .lot-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .lot-card.complete { border-color: rgba(34, 197, 94, 0.6); }
+    .lot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .lot-title { font-size: 1rem; font-weight: 800; color: var(--text); }
+    .lot-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .lot-progress {
+      margin: 10px 0;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .lot-rolls-box {
+      display: none;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .lot-roll-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 6px;
+      font-size: 0.8rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    }
+
+    /* Sticky Bottom Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 25;
+    }
+    .bottom-inner { max-width: 620px; margin: 0 auto; display: flex; gap: 8px; }
+
+    /* Toast & Modal */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      z-index: 50;
+      display: none;
+      max-width: 92%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      width: 100%;
+      max-width: 460px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V2.0</span></h1>
+    <div class="sub">Staf: <strong id="hdrStaff">-</strong> • <span id="netBadge" class="badge-online">Online</span></div>
+  </div>
+  <div style="display:flex; gap:6px;">
+    <button class="icon-btn" onclick="syncAll()">↻ Sync</button>
+    <button class="icon-btn" onclick="openSettings()">⚙️</button>
+  </div>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+  <!-- Mini Dashboard -->
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-val" id="statArticles">0</div>
+      <div class="stat-lbl">Artikel Harini</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statRolls">0</div>
+      <div class="stat-lbl">Rolls Harini</div>
+    </div>
+    <div class="stat-box" onclick="switchMainTab('monitor')" style="cursor:pointer;">
+      <div class="stat-val" id="statReady" style="color:var(--success);">0</div>
+      <div class="stat-lbl">Sedia Arkib</div>
+    </div>
+    <div class="stat-box" onclick="syncPendingQueue()" style="cursor:pointer;">
+      <div class="stat-val" id="statQueue" style="color:var(--warning);">0</div>
+      <div class="stat-lbl">Draf Offline</div>
+    </div>
+  </div>
+
+  <!-- Navigasi Utama -->
+  <div class="main-nav">
+    <button class="nav-btn active" id="navInput" onclick="switchMainTab('input')">📝 Input Roll (Draf)</button>
+    <button class="nav-btn" id="navMonitor" onclick="switchMainTab('monitor')">📦 Status & Arkib (<span id="navLotCount">0</span>)</button>
+  </div>
+
+  <!-- ==================== TAB 1: INPUT ROLL (DRAF) ==================== -->
+  <div id="viewInput">
+    <div class="card">
+      <div class="card-title">
+        <span>1. Maklumat Batch (Kunci)</span>
+        <span id="masterCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>Tarikh</label>
+          <input type="date" id="inpTarikh" />
+        </div>
+        <div>
+          <label>Lot No</label>
+          <input type="text" id="inpLot" placeholder="Cth: L2612-01" autocomplete="off" />
+        </div>
+      </div>
+
+      <label>Article (Taip untuk cari)</label>
+      <input list="articleList" id="inpArticle" placeholder="Pilih atau taip Article..." autocomplete="off" oninput="onArticleChange()" />
+      <datalist id="articleList"></datalist>
+
+      <label>Item Master (Auto)</label>
+      <input type="text" id="inpItemMaster" readonly placeholder="Akan terisi automatik..." />
+
+      <label>Length Standard (m) — Auto dari Item Master</label>
+      <input type="number" id="inpDefaultLen" inputmode="decimal" placeholder="Cth: 100" />
+    </div>
+
+    <div class="card">
+      <div class="card-title">2. Masukkan Roll No (Format 001)</div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabRange" onclick="switchInputMode('range')">Mod Julat (Pantas)</button>
+        <button class="tab-btn" id="tabSingle" onclick="switchInputMode('single')">Mod Manual / +1</button>
+      </div>
+
+      <div id="boxRange">
+        <div class="row-2">
+          <div>
+            <label>Dari Roll</label>
+            <input type="number" id="inpFrom" inputmode="numeric" placeholder="1" />
+          </div>
+          <div>
+            <label>Hingga Roll</label>
+            <input type="number" id="inpTo" inputmode="numeric" placeholder="25" />
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="generateRange()">+ Jana ke Draf</button>
+      </div>
+
+      <div id="boxSingle" style="display:none;">
+        <div class="row-2">
+          <div>
+            <label>Roll No</label>
+            <input type="number" id="inpSingleRoll" inputmode="numeric" placeholder="Cth: 1" />
+          </div>
+          <div>
+            <label>Length (m)</label>
+            <input type="number" id="inpSingleLen" inputmode="decimal" placeholder="Auto" />
+          </div>
+        </div>
+        <div class="row-2" style="margin-top:12px;">
+          <button class="btn btn-primary" onclick="addSingleRoll(false)">+ Tambah Draf</button>
+          <button class="btn btn-warning" onclick="addSingleRoll(true)">+ Tambah & Auto (+1)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>3. Senarai Draf (<span id="stagingCount">0</span> Rolls)</span>
+        <button class="btn btn-danger btn-sm" onclick="clearStaging()">Kosongkan</button>
+      </div>
+      <div style="font-size:0.74rem; color:var(--muted); margin-bottom:8px;">
+        Status permulaan: <span class="badge badge-draf">Draf</span>. Selepas dihantar, status berubah ke <span class="badge badge-sheet">Sheet</span>.
+      </div>
+      <div id="stagingList" class="staging-list">
+        <div style="text-align:center; color:var(--muted); padding:18px; font-size:0.84rem;">
+          Belum ada roll dalam senarai Draf.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: STATUS SHEET / EXCEL & ARKIB ==================== -->
+  <div id="viewMonitor" style="display:none;">
+    <div style="font-size:0.76rem; color:var(--muted); margin-bottom:10px; line-height:1.45;">
+      Aliran Pengesahan: <span class="badge badge-draf">Draf</span> → <span class="badge badge-sheet">Sheet</span> → Isi <strong>1</strong> pada kolum <strong>Update</strong> di Google Sheet → <span class="badge badge-excel">Excel</span> → <strong>Arkib + Notifikasi</strong>.
+    </div>
+
+    <input type="text" id="searchLot" placeholder="Cari Article atau Lot No..." oninput="renderMonitorLots()" style="margin-bottom:10px;" />
+
+    <div class="filter-bar">
+      <button class="filter-chip active" id="fltAll" onclick="setLotFilter('all')">Semua Lot</button>
+      <button class="filter-chip" id="fltReady" onclick="setLotFilter('ready')">✅ Sedia Arkib (Excel)</button>
+      <button class="filter-chip" id="fltSheet" onclick="setLotFilter('sheet')">⏳ Masih Sheet</button>
+    </div>
+
+    <div id="lotMonitorList">
+      <div class="card" style="text-align:center; color:var(--muted); font-size:0.85rem;">
+        Tekan <strong>↻ Sync</strong> untuk memuat turun senarai Lot dari Google Sheet.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky Bottom Submit (Hanya untuk Tab Input) -->
+<div class="bottom-bar" id="bottomSubmitBar">
+  <div class="bottom-inner">
+    <button class="btn btn-success" id="btnSubmit" onclick="submitBatch()">Hantar ke Sheet (0 Rolls)</button>
+  </div>
+</div>
+
+<!-- Modal Tetapan -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="card-title">Tetapan Aplikasi</div>
+    <label>Nama Staf (Team Shah Alam)</label>
+    <input type="text" id="setStaff" placeholder="Contoh: Ali / Abu / Siti" />
+
+    <label>URL Web App Google Apps Script</label>
+    <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+
+    <div class="row-2" style="margin-top:16px;">
+      <button class="btn btn-primary" onclick="saveSettings()">Simpan</button>
+      <button class="btn btn-ghost" onclick="closeSettings()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const LS_URL    = 'sa_gas_url';
+  const LS_STAFF  = 'sa_staff_name';
+  const LS_MASTER = 'sa_master_cache';
+  const LS_QUEUE  = 'sa_offline_queue';
+  const LS_DRAF   = 'sa_staging_draf';
+
+  let masterData = [];
+  let activeLots = [];
+  let staging = [];
+  let lotFilter = 'all';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('inpTarikh').value = new Date().toISOString().split('T')[0];
+    loadLocalState();
+    updateNetworkBadge();
+    window.addEventListener('online', () => { updateNetworkBadge(); syncPendingQueue(); });
+    window.addEventListener('offline', updateNetworkBadge);
+
+    if (!localStorage.getItem(LS_STAFF) || !localStorage.getItem(LS_URL)) {
+      openSettings();
+    } else {
+      syncAll();
+    }
+  });
+
+  function loadLocalState() {
+    document.getElementById('hdrStaff').textContent = localStorage.getItem(LS_STAFF) || '-';
+    try { masterData = JSON.parse(localStorage.getItem(LS_MASTER) || '[]'); } catch (e) { masterData = []; }
+    try { staging = JSON.parse(localStorage.getItem(LS_DRAF) || '[]'); } catch (e) { staging = []; }
+    renderArticleDatalist();
+    renderStaging();
+    updateQueueCounter();
+  }
+
+  function saveDraftLocal() {
+    localStorage.setItem(LS_DRAF, JSON.stringify(staging));
+  }
+
+  function updateNetworkBadge() {
+    const el = document.getElementById('netBadge');
+    el.textContent = navigator.onLine ? 'Online' : 'Offline';
+    el.className = navigator.onLine ? 'badge-online' : 'badge-offline';
+  }
+
+  function showToast(msg, duration = 3500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, duration);
+  }
+
+  function switchMainTab(tab) {
+    const isInput = (tab === 'input');
+    document.getElementById('navInput').classList.toggle('active', isInput);
+    document.getElementById('navMonitor').classList.toggle('active', !isInput);
+    document.getElementById('viewInput').style.display = isInput ? 'block' : 'none';
+    document.getElementById('viewMonitor').style.display = isInput ? 'none' : 'block';
+    document.getElementById('bottomSubmitBar').style.display = isInput ? 'block' : 'none';
+    if (!isInput) renderMonitorLots();
+  }
+
+  function openSettings() {
+    document.getElementById('setStaff').value = localStorage.getItem(LS_STAFF) || '';
+    document.getElementById('setUrl').value = localStorage.getItem(LS_URL) || '';
+    document.getElementById('settingsModal').style.display = 'flex';
+  }
+  function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
+  function saveSettings() {
+    const staff = document.getElementById('setStaff').value.trim();
+    const url = document.getElementById('setUrl').value.trim();
+    if (!staff) return showToast('Sila masukkan Nama Staf.');
+    localStorage.setItem(LS_STAFF, staff);
+    if (url) localStorage.setItem(LS_URL, url);
+    document.getElementById('hdrStaff').textContent = staff;
+    closeSettings();
+    showToast('Tetapan disimpan.');
+    if (url) syncAll();
+  }
+
+  function renderArticleDatalist() {
+    const dl = document.getElementById('articleList');
+    dl.innerHTML = '';
+    masterData.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.article;
+      opt.label = item.itemMaster;
+      dl.appendChild(opt);
+    });
+    document.getElementById('masterCount').textContent = masterData.length + ' Artikel';
+  }
+
+  function extractLengthFromItemMaster(text) {
+    if (!text) return '';
+    const match = text.match(/x\s*(\d+(?:\.\d+)?)/i);
+    return match ? match[1] : '';
+  }
+
+  function onArticleChange() {
+    const val = document.getElementById('inpArticle').value.trim().toLowerCase();
+    const found = masterData.find(m => m.article.toLowerCase() === val);
+    if (found) {
+      document.getElementById('inpItemMaster').value = found.itemMaster;
+      const autoLen = extractLengthFromItemMaster(found.itemMaster);
+      if (autoLen) {
+        document.getElementById('inpDefaultLen').value = autoLen;
+        document.getElementById('inpSingleLen').value = autoLen;
+      }
+    } else {
+      document.getElementById('inpItemMaster').value = '';
+    }
+  }
+
+  function switchInputMode(mode) {
+    document.getElementById('tabRange').classList.toggle('active', mode === 'range');
+    document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
+    document.getElementById('boxRange').style.display = mode === 'range' ? 'block' : 'none';
+    document.getElementById('boxSingle').style.display = mode === 'single' ? 'block' : 'none';
+  }
+
+  function padRoll(num) { return String(num).trim().padStart(3, '0'); }
+
+  function getBatchHeader() {
+    const tarikh = document.getElementById('inpTarikh').value;
+    const article = document.getElementById('inpArticle').value.trim();
+    const itemMaster = document.getElementById('inpItemMaster').value.trim();
+    const lotNo = document.getElementById('inpLot').value.trim();
+    const defLen = document.getElementById('inpDefaultLen').value.trim();
+    if (!tarikh) { showToast('Sila pilih Tarikh.'); return null; }
+    if (!article) { showToast('Sila pilih Article.'); return null; }
+    if (!lotNo) { showToast('Sila masukkan Lot No.'); return null; }
+    return { tarikh, article, itemMaster, lotNo, defLen };
+  }
+
+  function generateRange() {
+    const h = getBatchHeader();
+    if (!h) return;
+    const from = parseInt(document.getElementById('inpFrom').value, 10);
+    const to = parseInt(document.getElementById('inpTo').value, 10);
+    if (isNaN(from) || isNaN(to) || from < 0 || to < from) return showToast('Julat Roll tidak sah.');
+    if (to - from > 200) return showToast('Had maksimum 200 roll sekali jana.');
+
+    let added = 0, skipped = 0;
+    const staff = localStorage.getItem(LS_STAFF) || 'Unknown';
+    for (let r = from; r <= to; r++) {
+      const rollNo = padRoll(r);
+      const exists = staging.some(s =>
+        s.article.toLowerCase() === h.article.toLowerCase() &&
+        s.lotNo.toLowerCase() === h.lotNo.toLowerCase() &&
+        s.rollNo === rollNo
+      );
+      if (exists) { skipped++; }
+      else {
+        staging.push({
+          tarikh: h.tarikh, article: h.article, itemMaster: h.itemMaster,
+          lotNo: h.lotNo, rollNo: rollNo, length: h.defLen, staff: staff, status: 'Draf'
+        });
+        added++;
+      }
+    }
+    saveDraftLocal();
+    renderStaging();
+    showToast(`Ditambah ke Draf: ${added} roll` + (skipped ? ` (${skipped} duplikasi)` : ''));
+  }
+
+  function addSingleRoll(autoInc) {
+    const h = getBatchHeader();
+    if (!h) return;
+    const rollInp = document.getElementById('inpSingleRoll');
+    const rawNum = parseInt(rollInp.value, 10);
+    if (isNaN(rawNum) || rawNum < 0) return showToast('Masukkan nombor roll yang sah.');
+
+    const rollNo = padRoll(rawNum);
+    const lenVal = document.getElementById('inpSingleLen').value.trim() || h.defLen;
+    const staff = localStorage.getItem(LS_STAFF) || 'Unknown';
+    const exists = staging.some(s =>
+      s.article.toLowerCase() === h.article.toLowerCase() &&
+      s.lotNo.toLowerCase() === h.lotNo.toLowerCase() &&
+      s.rollNo === rollNo
+    );
+    if (exists) return showToast(`Roll ${rollNo} sudah ada dalam Draf.`);
+
+    staging.push({
+      tarikh: h.tarikh, article: h.article, itemMaster: h.itemMaster,
+      lotNo: h.lotNo, rollNo: rollNo, length: lenVal, staff: staff, status: 'Draf'
+    });
+    rollInp.value = autoInc ? (rawNum + 1) : '';
+    saveDraftLocal();
+    renderStaging();
+  }
+
+  function renderStaging() {
+    const list = document.getElementById('stagingList');
+    document.getElementById('stagingCount').textContent = staging.length;
+    document.getElementById('btnSubmit').textContent = `Hantar ke Sheet (${staging.length} Rolls)`;
+
+    if (staging.length === 0) {
+      list.innerHTML = '<div style="text-align:center; color:var(--muted); padding:18px; font-size:0.84rem;">Belum ada roll dalam senarai Draf.</div>';
+      return;
+    }
+
+    list.innerHTML = staging.map((item, idx) => `
+      <div class="roll-item">
+        <div class="roll-info">
+          <strong>Roll ${item.rollNo}</strong> • ${item.article} <span class="badge badge-draf">Draf</span>
+          <span class="meta">Lot: ${item.lotNo} | ${item.tarikh}</span>
+        </div>
+        <input type="number" class="roll-len-input" inputmode="decimal"
+          value="${item.length}"
+          onchange="updateRollLength(${idx}, this.value)" placeholder="Len" />
+        <button class="del-btn" onclick="removeStaging(${idx})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function updateRollLength(idx, val) { staging[idx].length = val; saveDraftLocal(); }
+  function removeStaging(idx) { staging.splice(idx, 1); saveDraftLocal(); renderStaging(); }
+  function clearStaging() {
+    if (staging.length === 0) return;
+    if (confirm('Kosongkan semua roll dalam senarai Draf?')) {
+      staging = []; saveDraftLocal(); renderStaging();
+    }
+  }
+
+  // ==================== SYNC & MONITOR LOT ====================
+  async function syncAll() {
+    const url = localStorage.getItem(LS_URL);
+    if (!url || !navigator.onLine) return;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.status === 'ok') {
+        masterData = data.master || [];
+        activeLots = data.activeLots || [];
+        localStorage.setItem(LS_MASTER, JSON.stringify(masterData));
+        renderArticleDatalist();
+        renderMonitorLots();
+
+        if (data.stats) {
+          document.getElementById('statArticles').textContent = data.stats.todayArticles || 0;
+          document.getElementById('statRolls').textContent = data.stats.todayRolls || 0;
+          document.getElementById('statReady').textContent = data.stats.readyToArchiveCount || 0;
+          document.getElementById('navLotCount').textContent = data.stats.activeLotsCount || 0;
+        }
+        showToast('Data Sheet & Status Excel dikemas kini.');
+      }
+    } catch (e) {
+      showToast('Gagal sync dari Sheet. Guna data cache.');
+    }
+  }
+
+  function setLotFilter(flt) {
+    lotFilter = flt;
+    document.getElementById('fltAll').classList.toggle('active', flt === 'all');
+    document.getElementById('fltReady').classList.toggle('active', flt === 'ready');
+    document.getElementById('fltSheet').classList.toggle('active', flt === 'sheet');
+    renderMonitorLots();
+  }
+
+  function renderMonitorLots() {
+    const container = document.getElementById('lotMonitorList');
+    const q = (document.getElementById('searchLot').value || '').trim().toLowerCase();
+
+    let filtered = activeLots.filter(lot => {
+      if (lotFilter === 'ready' && !lot.isComplete) return false;
+      if (lotFilter === 'sheet' && lot.isComplete) return false;
+      if (q) {
+        return lot.article.toLowerCase().includes(q) ||
+               lot.lotNo.toLowerCase().includes(q) ||
+               lot.itemMaster.toLowerCase().includes(q);
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted); font-size:0.85rem;">Tiada Lot ditemui bagi tapisan ini.</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map((lot, idx) => {
+      const badgeHtml = lot.isComplete
+        ? `<span class="badge badge-excel">✓ Excel (Sempurna)</span>`
+        : `<span class="badge badge-sheet">Sheet (${lot.excelCount}/${lot.totalRolls} Excel)</span>`;
+
+      const rollsHtml = lot.rolls.map(r => `
+        <div class="lot-roll-row">
+          <span><strong>Roll ${r.rollNo}</strong> • ${r.length}m <span style="color:var(--muted);">(${r.staff})</span></span>
+          <span class="badge ${r.status === 'Excel' ? 'badge-excel' : 'badge-sheet'}">${r.status}</span>
+        </div>
+      `).join('');
+
+      const archiveBtn = lot.isComplete
+        ? `<button class="btn btn-success btn-sm" style="flex:1;" onclick="archiveLot('${escapeJs(lot.article)}', '${escapeJs(lot.lotNo)}', this)">📦 Pindah ke Arkib</button>`
+        : `<button class="btn btn-ghost btn-sm" style="flex:1;" disabled title="Tanda semua kolum Update di Google Sheet dahulu">⏳ Belum Lengkap Excel</button>`;
+
+      return `
+        <div class="lot-card ${lot.isComplete ? 'complete' : ''}">
+          <div class="lot-header">
+            <div>
+              <div class="lot-title">${lot.article} — Lot ${lot.lotNo}</div>
+              <div class="lot-sub">${lot.itemMaster || '-'} • Tarikh: ${lot.tarikh}</div>
+            </div>
+            ${badgeHtml}
+          </div>
+
+          <div class="lot-progress">
+            <span>Jumlah: <strong>${lot.totalRolls} rolls</strong> (${lot.totalLength} m)</span>
+            <span>Excel: <strong style="color:${lot.isComplete ? 'var(--success)' : 'var(--primary)'};">${lot.excelCount}/${lot.totalRolls}</strong></span>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-ghost btn-sm" onclick="toggleLotRolls(${idx})">👁️ Lihat Rolls</button>
+            ${archiveBtn}
+          </div>
+
+          <div class="lot-rolls-box" id="lotRolls_${idx}">
+            ${rollsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeJs(str) {
+    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  }
+
+  function toggleLotRolls(idx) {
+    const el = document.getElementById('lotRolls_' + idx);
+    if (!el) return;
+    el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+  }
+
+  async function archiveLot(article, lotNo, btnEl) {
+    if (!confirm(`Pindahkan semua roll bagi ${article} (Lot ${lotNo}) ke Arkib dan hantar notifikasi Telegram & Email?`)) {
+      return;
+    }
+    const url = localStorage.getItem(LS_URL);
+    if (!url || !navigator.onLine) return showToast('Perlukan sambungan internet untuk mengarkib.');
+
+    const staff = localStorage.getItem(LS_STAFF) || 'Unknown';
+    btnEl.disabled = true;
+    btnEl.textContent = 'Mengarkib...';
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'archiveLot',
+          article: article,
+          lotNo: lotNo,
+          staff: staff
+        })
+      });
+      const result = await res.json();
+      if (result.status === 'ok') {
+        showToast(`✅ Lot ${lotNo} (${result.archivedCount} rolls) berjaya diarkib & notifikasi dihantar!`, 5000);
+        syncAll();
+      } else {
+        showToast('Gagal arkib: ' + (result.message || 'Ralat'), 4500);
+        btnEl.disabled = false;
+        btnEl.textContent = '📦 Pindah ke Arkib';
+      }
+    } catch (e) {
+      showToast('Ralat sambungan semasa mengarkib.');
+      btnEl.disabled = false;
+      btnEl.textContent = '📦 Pindah ke Arkib';
+    }
+  }
+
+  // ==================== HANTAR BATCH (DRAF -> SHEET) ====================
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch (e) { return []; }
+  }
+  function saveQueue(q) {
+    localStorage.setItem(LS_QUEUE, JSON.stringify(q));
+    updateQueueCounter();
+  }
+  function updateQueueCounter() {
+    const q = getQueue();
+    document.getElementById('statQueue').textContent = q.reduce((sum, b) => sum + b.length, 0);
+  }
+
+  async function submitBatch() {
+    if (staging.length === 0) return showToast('Senarai Draf masih kosong.');
+    const url = localStorage.getItem(LS_URL);
+    if (!url) { openSettings(); return showToast('Sila masukkan URL Apps Script dahulu.'); }
+
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.textContent = 'Menghantar ke Sheet...';
+
+    const payloadItems = [...staging];
+
+    if (!navigator.onLine) {
+      const q = getQueue();
+      q.push(payloadItems);
+      saveQueue(q);
+      staging = []; saveDraftLocal(); renderStaging();
+      btn.disabled = false;
+      return showToast('Offline: Disimpan dalam Draf Offline.');
+    }
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'saveBatch', items: payloadItems })
+      });
+      const result = await res.json();
+
+      if (result.status === 'ok') {
+        staging = []; saveDraftLocal(); renderStaging();
+        let msg = `Berjaya pindah ${result.insertedCount} roll ke Sheet (Status: Sheet).`;
+        if (result.duplicateCount > 0) {
+          const dupList = result.duplicates.map(d => d.rollNo).join(', ');
+          msg += ` (${result.duplicateCount} duplikasi ditolak: ${dupList})`;
+        }
+        showToast(msg, 4500);
+        syncAll();
+      } else {
+        throw new Error(result.message || 'Ralat pelayan');
+      }
+    } catch (err) {
+      const q = getQueue();
+      q.push(payloadItems);
+      saveQueue(q);
+      staging = []; saveDraftLocal(); renderStaging();
+      showToast('Sambungan terganggu. Disimpan dalam Draf Offline.', 4000);
+    } finally {
+      btn.disabled = false;
+      renderStaging();
+    }
+  }
+
+  async function syncPendingQueue() {
+    const url = localStorage.getItem(LS_URL);
+    const q = getQueue();
+    if (!url || !navigator.onLine || q.length === 0) return;
+
+    showToast('Menghantar Draf Offline ke Sheet...');
+    const remaining = [];
+    let totalSent = 0;
+
+    for (const batch of q) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'saveBatch', items: batch })
+        });
+        const result = await res.json();
+        if (result.status === 'ok') totalSent += result.insertedCount;
+        else remaining.push(batch);
+      } catch (e) { remaining.push(batch); }
+    }
+
+    saveQueue(remaining);
+    if (totalSent > 0) {
+      showToast(`Draf Offline selesai: ${totalSent} roll dipindah ke Sheet.`);
+      syncAll();
+    }
+  }
+</script>
+</body>
+</html>
