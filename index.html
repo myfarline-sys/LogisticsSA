@@ -506,7 +506,9 @@
 </div>
 
 <script>
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzL2ndLCGjaq2Is6ECW3o1Imf0iWumJ4-NMtyfiMjW-uhTzB3KPjSNpVbo3wHgGGFms/exec';
   const LS_URL    = 'sa_gas_url';
+  function getGasUrl() { return getGasUrl() || DEFAULT_GAS_URL; }
   const LS_STAFF  = 'sa_staff_name';
   const LS_MASTER = 'sa_master_cache';
   const LS_QUEUE  = 'sa_offline_queue';
@@ -524,10 +526,9 @@
     window.addEventListener('online', () => { updateNetworkBadge(); syncPendingQueue(); });
     window.addEventListener('offline', updateNetworkBadge);
 
-    if (!localStorage.getItem(LS_STAFF) || !localStorage.getItem(LS_URL)) {
+    syncAll();
+    if (!localStorage.getItem(LS_STAFF)) {
       openSettings();
-    } else {
-      syncAll();
     }
   });
 
@@ -570,7 +571,7 @@
 
   function openSettings() {
     document.getElementById('setStaff').value = localStorage.getItem(LS_STAFF) || '';
-    document.getElementById('setUrl').value = localStorage.getItem(LS_URL) || '';
+    document.getElementById('setUrl').value = getGasUrl();
     document.getElementById('settingsModal').style.display = 'flex';
   }
   function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
@@ -580,10 +581,11 @@
     if (!staff) return showToast('Sila masukkan Nama Staf.');
     localStorage.setItem(LS_STAFF, staff);
     if (url) localStorage.setItem(LS_URL, url);
+    else localStorage.removeItem(LS_URL);
     document.getElementById('hdrStaff').textContent = staff;
     closeSettings();
     showToast('Tetapan disimpan.');
-    if (url) syncAll();
+    syncAll();
   }
 
   function renderArticleDatalist() {
@@ -732,7 +734,7 @@
 
   // ==================== SYNC & MONITOR LOT ====================
   async function syncAll() {
-    const url = localStorage.getItem(LS_URL);
+    const url = getGasUrl();
     if (!url || !navigator.onLine) return;
 
     try {
@@ -844,7 +846,7 @@
     if (!confirm(`Pindahkan semua roll bagi ${article} (Lot ${lotNo}) ke Arkib dan hantar notifikasi Telegram & Email?`)) {
       return;
     }
-    const url = localStorage.getItem(LS_URL);
+    const url = getGasUrl();
     if (!url || !navigator.onLine) return showToast('Perlukan sambungan internet untuk mengarkib.');
 
     const staff = localStorage.getItem(LS_STAFF) || 'Unknown';
@@ -892,7 +894,7 @@
 
   async function submitBatch() {
     if (staging.length === 0) return showToast('Senarai Draf masih kosong.');
-    const url = localStorage.getItem(LS_URL);
+    const url = getGasUrl();
     if (!url) { openSettings(); return showToast('Sila masukkan URL Apps Script dahulu.'); }
 
     const btn = document.getElementById('btnSubmit');
@@ -942,7 +944,7 @@
   }
 
   async function syncPendingQueue() {
-    const url = localStorage.getItem(LS_URL);
+    const url = getGasUrl();
     const q = getQueue();
     if (!url || !navigator.onLine || q.length === 0) return;
 
