@@ -1591,10 +1591,11 @@
   function formatRollListCompact(rollNums) {
     if (!rollNums || rollNums.length === 0) return '-';
     const sorted = [...rollNums].sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
-    if (sorted.length <= 5) {
+    // 10 roll atau kurang: papar senarai penuh (cth: 001, 002, 003, 004, 005, 006)
+    if (sorted.length <= 10) {
       return sorted.join(', ');
     }
-    // Jika lebih daripada 5 roll, ringkaskan julat berturutan (cth: 001-010)
+    // Lebih daripada 10 roll: ringkaskan automatik mengikut julat (cth: 007-018)
     const ranges = [];
     let start = sorted[0];
     let prev = sorted[0];
@@ -1741,10 +1742,10 @@
               <thead>
                 <tr>
                   <th style="width:24px;">No</th>
-                  <th style="width:64px;">Tarikh</th>
+                  <th style="width:62px;">Tarikh</th>
                   <th>Roll No</th>
-                  <th style="width:68px;">Length (m)</th>
-                  <th style="width:52px;">Staf</th>
+                  <th style="width:66px;">Length (m)</th>
+                  <th style="width:50px;">Staf</th>
                   <th style="width:42px;">Status</th>
                 </tr>
               </thead>
@@ -1755,10 +1756,10 @@
               <thead>
                 <tr>
                   <th style="width:24px;">No</th>
-                  <th style="width:64px;">Tarikh</th>
+                  <th style="width:62px;">Tarikh</th>
                   <th>Roll No</th>
-                  <th style="width:68px;">Length (m)</th>
-                  <th style="width:52px;">Staf</th>
+                  <th style="width:66px;">Length (m)</th>
+                  <th style="width:50px;">Staf</th>
                   <th style="width:42px;">Status</th>
                 </tr>
               </thead>
@@ -1767,8 +1768,17 @@
           </div>
 
           <div class="rpt-footer">
-            <div>Dicetak oleh: <strong>${staffName}</strong> • ${nowStr}</div>
-            <div>Disemak oleh: _______________________ &nbsp;&nbsp; Tarikh: ____________</div>
+            <div class="sig-block">
+              <div class="sig-label">Disediakan oleh:</div>
+              <div class="sig-space"></div>
+              <div class="sig-line">Tandatangan &amp; Nama (${staffName}) &nbsp;|&nbsp; Tarikh: ____________</div>
+            </div>
+            <div class="sig-block">
+              <div class="sig-label">Disemak / Disahkan oleh:</div>
+              <div class="sig-space"></div>
+              <div class="sig-line">Tandatangan &amp; Nama &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;|&nbsp; Tarikh: ____________</div>
+            </div>
+            <div class="print-meta">Dicetak: ${nowStr}</div>
           </div>
         </div>
       `;
@@ -1780,7 +1790,7 @@
   <meta charset="UTF-8" />
   <title>Print Lot ${lot.lotNo} (${lot.article})</title>
   <style>
-    @page { size: A4 landscape; margin: 8mm; }
+    @page { size: A4 landscape; margin: 7mm; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -1812,11 +1822,11 @@
     .btn-cls { background: #334155; color: #fff; }
 
     .a4-page {
-      width: 281mm;
-      min-height: 194mm;
+      width: 283mm;
+      min-height: 196mm;
       margin: 10px auto;
       background: #fff;
-      padding: 6mm 7mm;
+      padding: 5mm 6mm;
       box-shadow: 0 4px 18px rgba(0,0,0,0.18);
       display: flex;
       flex-direction: column;
@@ -1827,8 +1837,8 @@
 
     .rpt-header {
       border-bottom: 2px solid #0f172a;
-      padding-bottom: 5px;
-      margin-bottom: 6px;
+      padding-bottom: 4px;
+      margin-bottom: 5px;
     }
     .rpt-title-row {
       display: flex;
@@ -1843,35 +1853,35 @@
       color: #475569;
     }
     .rpt-main-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 900;
       color: #0f172a;
-      margin: 2px 0;
+      margin: 1px 0;
     }
-    .rpt-item-master { font-size: 11px; color: #1e293b; }
+    .rpt-item-master { font-size: 10.5px; color: #1e293b; }
     .rpt-right-meta { text-align: right; }
     .rpt-badge {
       display: inline-block;
       padding: 3px 9px;
       border-radius: 6px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
     }
     .b-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .b-pending { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
-    .rpt-page-num { font-size: 10px; color: #475569; margin-top: 3px; }
+    .rpt-page-num { font-size: 9.5px; color: #475569; margin-top: 2px; }
 
     .rpt-summary-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
-      margin-top: 5px;
-      padding: 4px 8px;
+      margin-top: 4px;
+      padding: 3.5px 8px;
       background: #f1f5f9;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 10.5px;
+      font-size: 10px;
     }
     .date-pill {
       display: inline-block;
@@ -1892,38 +1902,67 @@
     .roll-tbl {
       width: 100%;
       border-collapse: collapse;
-      font-size: 9.2px;
+      font-size: 8.8px;
     }
     .roll-tbl th {
       background: #0f172a;
       color: #fff;
-      padding: 3.5px 4px;
+      padding: 3px 4px;
       text-align: center;
       border: 1px solid #334155;
-      font-size: 8.8px;
+      font-size: 8.5px;
     }
     .roll-tbl td {
       border: 1px solid #cbd5e1;
-      padding: 2.3px 4px;
-      height: 5.5mm;
+      padding: 1.8px 4px;
+      height: 5.0mm;
       text-align: center;
+      line-height: 1.15;
     }
     .roll-tbl tr:nth-child(even) td { background: #f8fafc; }
     .roll-tbl tr.empty-row td { color: #94a3b8; }
-    .c-roll { text-align: left !important; }
+    .c-roll { text-align: left !important; word-break: break-word; }
     .c-staff { text-align: left !important; }
-    .len-sub { font-size: 8px; color: #475569; }
+    .len-sub { font-size: 7.5px; color: #475569; }
     .st-excel { color: #15803d; font-weight: 800; }
     .st-sheet { color: #0369a1; font-weight: 700; }
 
+    /* Ruang Tandatangan yang Luas & Selesa */
     .rpt-footer {
-      margin-top: 6px;
-      padding-top: 5px;
-      border-top: 1px solid #94a3b8;
-      display: flex;
-      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1.5px solid #64748b;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14mm;
+      align-items: end;
       font-size: 9.5px;
-      color: #334155;
+      color: #1e293b;
+    }
+    .sig-block {
+      display: flex;
+      flex-direction: column;
+    }
+    .sig-label {
+      font-weight: 700;
+      font-size: 9.5px;
+      color: #0f172a;
+    }
+    .sig-space {
+      height: 15mm;
+      border-bottom: 1px solid #334155;
+      margin-bottom: 3px;
+    }
+    .sig-line {
+      font-size: 8.5px;
+      color: #475569;
+    }
+    .print-meta {
+      font-size: 8.5px;
+      color: #64748b;
+      text-align: right;
+      white-space: nowrap;
+      padding-bottom: 2px;
     }
 
     @media print {
