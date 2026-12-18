@@ -1588,11 +1588,40 @@
   }
 
   // ==================== CETAK A4 LANDSCAPE (25 KIRI / 25 KANAN) ====================
+  function formatRollListCompact(rollNums) {
+    if (!rollNums || rollNums.length === 0) return '-';
+    const sorted = [...rollNums].sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+    if (sorted.length <= 5) {
+      return sorted.join(', ');
+    }
+    // Jika lebih daripada 5 roll, ringkaskan julat berturutan (cth: 001-010)
+    const ranges = [];
+    let start = sorted[0];
+    let prev = sorted[0];
+    let prevNum = parseInt(sorted[0], 10);
+
+    for (let i = 1; i < sorted.length; i++) {
+      const cur = sorted[i];
+      const curNum = parseInt(cur, 10);
+      if (!isNaN(prevNum) && !isNaN(curNum) && curNum === prevNum + 1) {
+        prev = cur;
+        prevNum = curNum;
+      } else {
+        ranges.push(start === prev ? start : `${start}-${prev}`);
+        start = cur;
+        prev = cur;
+        prevNum = curNum;
+      }
+    }
+    ranges.push(start === prev ? start : `${start}-${prev}`);
+    return ranges.join(', ');
+  }
+
   function printLotA4(lotKey) {
     const lot = activeLots.find(l => l.lotKey === lotKey);
     if (!lot) return showToast('Data Lot tidak dijumpai.');
 
-    const rolls = [...(lot.rolls || [])].sort((a, b) => a.rollNo.localeCompare(b.rollNo));
+    const rolls = [...(lot.rolls || [])].sort((a, b) => (parseInt(a.rollNo, 10) || 0) - (parseInt(b.rollNo, 10) || 0));
     const totalRolls = rolls.length;
     const totalLen = Math.round(rolls.reduce((s, r) => s + (parseFloat(r.length) || 0), 0) * 100) / 100;
 
@@ -1606,6 +1635,40 @@
       .map(([d, c]) => `<span class="date-pill">📅 ${d}: <strong>${c} roll</strong></span>`)
       .join(' ');
 
+    // Kumpulkan roll ke dalam 1 baris mengikut Tarikh + Length + Staf + Status
+    const groupedMap = new Map();
+    rolls.forEach(r => {
+      const tarikh = r.tarikh || lot.tarikh || '-';
+      const unitLen = String(r.length || '-').trim();
+      const staff = r.staff || '-';
+      const status = r.status || 'Sheet';
+      const key = `${tarikh}|${unitLen}|${staff}|${status}`;
+      if (!groupedMap.has(key)) {
+        groupedMap.set(key, {
+          tarikh,
+          unitLen,
+          staff,
+          status,
+          rollNums: [],
+          totalGroupLen: 0
+        });
+      }
+      const grp = groupedMap.get(key);
+      grp.rollNums.push(r.rollNo);
+      grp.totalGroupLen += (parseFloat(r.length) || 0);
+    });
+
+    const groupedRows = Array.from(groupedMap.values()).map(g => ({
+      tarikh: g.tarikh,
+      rollDisplay: formatRollListCompact(g.rollNums),
+      rollCount: g.rollNums.length,
+      lenDisplay: g.rollNums.length > 1
+        ? `${Math.round(g.totalGroupLen * 100) / 100} <span class="len-sub">(${g.unitLen}×${g.rollNums.length})</span>`
+        : `${g.unitLen}`,
+      staff: g.staff,
+      status: g.status
+    }));
+
     const nowStr = new Date().toLocaleString('ms-MY', {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit'
@@ -1615,23 +1678,23 @@
     // Bahagi 2 saiz A4 Landscape: 25 baris kiri + 25 baris kanan = 50 baris per halaman
     const perHalf = 25;
     const perPage = perHalf * 2;
-    const totalPages = Math.max(1, Math.ceil(totalRolls / perPage));
+    const totalPages = Math.max(1, Math.ceil(groupedRows.length / perPage));
 
     function buildTableRows(startIdx) {
       let rowsHtml = '';
       for (let i = 0; i < perHalf; i++) {
         const idx = startIdx + i;
-        const r = rolls[idx];
-        if (r) {
-          const stClass = r.status === 'Excel' ? 'st-excel' : 'st-sheet';
+        const g = groupedRows[idx];
+        if (g) {
+          const stClass = g.status === 'Excel' ? 'st-excel' : 'st-sheet';
           rowsHtml += `
             <tr>
               <td class="c-no">${idx + 1}</td>
-              <td class="c-roll"><strong>${r.rollNo}</strong></td>
-              <td class="c-len">${r.length || '-'}</td>
-              <td class="c-date">${r.tarikh || '-'}</td>
-              <td class="c-staff">${r.staff || '-'}</td>
-              <td class="c-st"><span class="${stClass}">${r.status}</span></td>
+              <td class="c-date">${g.tarikh}</td>
+              <td class="c-roll"><strong>${g.rollDisplay}</strong></td>
+              <td class="c-len">${g.lenDisplay}</td>
+              <td class="c-staff">${g.staff}</td>
+              <td class="c-st"><span class="${stClass}">${g.status}</span></td>
             </tr>`;
         } else {
           rowsHtml += `
@@ -1677,12 +1740,12 @@
             <table class="roll-tbl">
               <thead>
                 <tr>
-                  <th style="width:28px;">No</th>
-                  <th style="width:58px;">Roll No</th>
-                  <th style="width:52px;">Len (m)</th>
-                  <th style="width:74px;">Tarikh</th>
-                  <th>Staf</th>
-                  <th style="width:48px;">Status</th>
+                  <th style="width:24px;">No</th>
+                  <th style="width:64px;">Tarikh</th>
+                  <th>Roll No</th>
+                  <th style="width:68px;">Length (m)</th>
+                  <th style="width:52px;">Staf</th>
+                  <th style="width:42px;">Status</th>
                 </tr>
               </thead>
               <tbody>${buildTableRows(leftStart)}</tbody>
@@ -1691,12 +1754,12 @@
             <table class="roll-tbl">
               <thead>
                 <tr>
-                  <th style="width:28px;">No</th>
-                  <th style="width:58px;">Roll No</th>
-                  <th style="width:52px;">Len (m)</th>
-                  <th style="width:74px;">Tarikh</th>
-                  <th>Staf</th>
-                  <th style="width:48px;">Status</th>
+                  <th style="width:24px;">No</th>
+                  <th style="width:64px;">Tarikh</th>
+                  <th>Roll No</th>
+                  <th style="width:68px;">Length (m)</th>
+                  <th style="width:52px;">Staf</th>
+                  <th style="width:42px;">Status</th>
                 </tr>
               </thead>
               <tbody>${buildTableRows(rightStart)}</tbody>
@@ -1829,7 +1892,7 @@
     .roll-tbl {
       width: 100%;
       border-collapse: collapse;
-      font-size: 9.5px;
+      font-size: 9.2px;
     }
     .roll-tbl th {
       background: #0f172a;
@@ -1837,7 +1900,7 @@
       padding: 3.5px 4px;
       text-align: center;
       border: 1px solid #334155;
-      font-size: 9px;
+      font-size: 8.8px;
     }
     .roll-tbl td {
       border: 1px solid #cbd5e1;
@@ -1847,7 +1910,9 @@
     }
     .roll-tbl tr:nth-child(even) td { background: #f8fafc; }
     .roll-tbl tr.empty-row td { color: #94a3b8; }
+    .c-roll { text-align: left !important; }
     .c-staff { text-align: left !important; }
+    .len-sub { font-size: 8px; color: #475569; }
     .st-excel { color: #15803d; font-weight: 800; }
     .st-sheet { color: #0369a1; font-weight: 700; }
 
