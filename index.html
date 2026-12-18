@@ -25,7 +25,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 92px;
+      padding-bottom: 148px;
     }
     header {
       position: sticky;
@@ -133,47 +133,6 @@
     input:focus, select:focus { border-color: var(--primary); }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    /* Active Lot Selector Chips */
-    .lot-chip-bar {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      margin-bottom: 10px;
-      scrollbar-width: none;
-    }
-    .lot-chip-bar::-webkit-scrollbar { display: none; }
-    .lot-chip {
-      flex: 0 0 auto;
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .lot-chip.active {
-      background: rgba(2, 132, 199, 0.28);
-      border-color: var(--primary);
-      color: #fff;
-    }
-    .lot-chip.new-lot {
-      border-style: dashed;
-      border-color: var(--warning);
-      color: #fcd34d;
-    }
-    .lot-chip.new-lot.active {
-      background: rgba(245, 158, 11, 0.22);
-      border-style: solid;
-      color: #fef08a;
-    }
 
     /* Compact Locked Batch Summary */
     .batch-summary {
@@ -439,6 +398,130 @@
       border-bottom: 1px solid rgba(51, 65, 85, 0.5);
     }
 
+    /* V3.1 Lot Switcher Bar (Butang Tengah Penuh) */
+    .lot-switcher-bar {
+      position: fixed;
+      bottom: 62px;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 8px 14px;
+      z-index: 26;
+    }
+    .lot-switcher-inner {
+      max-width: 620px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+    }
+    .sw-center {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.55);
+      color: #4ade80;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sw-center.is-new {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+
+    /* Modal Tukar Lot Aktif */
+    .lot-modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .lot-modal-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .lot-modal-hdr h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .lot-modal-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      padding-right: 2px;
+    }
+    .lot-pick-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .lot-pick-card:hover { background: #162235; }
+    .lot-pick-card.active-pick {
+      border: 1.5px solid var(--success);
+      background: rgba(34, 197, 94, 0.08);
+    }
+    .lot-pick-left { flex: 1; min-width: 0; }
+    .lot-pick-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .art-pill {
+      background: var(--success);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .lot-pick-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .lot-pick-action {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .lot-pick-action.is-active { color: var(--success); }
+    .lot-pick-no {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fb7185;
+      letter-spacing: 0.5px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
     /* Sticky Bottom Bar */
     .bottom-bar {
       position: fixed;
@@ -542,9 +625,10 @@
         <span id="masterCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
       </div>
 
-      <!-- Bar Pilihan Pantas Lot Aktif -->
-      <div id="activeLotChips" class="lot-chip-bar">
-        <button class="lot-chip new-lot active" onclick="startNewLotMode()">+ Lot Baharu</button>
+      <!-- Butang Pantas Tukar Lot / Lot Baharu -->
+      <div class="row-2" style="margin-bottom:10px;">
+        <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="openLotSwitcherModal()">🔍 Tukar Lot Aktif (<span id="btnActiveLotCount">0</span>)</button>
+        <button class="btn btn-warning btn-sm" style="width:100%;" onclick="startNewLotMode()">+ Lot Baharu</button>
       </div>
 
       <!-- Ringkasan Padat (Apabila Lot Aktif Dipilih) -->
@@ -707,6 +791,34 @@
   </div>
 </div>
 
+<!-- Sticky Lot Switcher Bar (Tukar Lot Aktif sahaja) -->
+<div class="lot-switcher-bar" id="lotSwitcherBar">
+  <div class="lot-switcher-inner">
+    <button class="sw-center is-new" id="btnCenterLot" onclick="openLotSwitcherModal()">+ Lot Baharu ▲</button>
+  </div>
+</div>
+
+<!-- Modal Tukar Lot Aktif -->
+<div class="modal-bg" id="lotSwitcherModal" onclick="if(event.target===this) closeLotSwitcherModal()">
+  <div class="lot-modal">
+    <div class="lot-modal-hdr">
+      <h2>Tukar Lot Aktif</h2>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn btn-success btn-xs" onclick="closeLotSwitcherModal(); startNewLotMode();">+ Lot Baru</button>
+        <button class="icon-btn" style="padding:5px 9px;" onclick="closeLotSwitcherModal()">✕</button>
+      </div>
+    </div>
+
+    <input type="text" id="modalLotSearch" placeholder="🔍 Tapis No. Lot / Article / Item Master..." oninput="renderLotSwitcherModal()" />
+
+    <div id="modalLotList" class="lot-modal-list">
+      <div style="text-align:center; color:var(--muted); padding:20px; font-size:0.84rem;">
+        Tiada Lot aktif buat masa ini.
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Sticky Bottom Submit -->
 <div class="bottom-bar" id="bottomSubmitBar">
   <div class="bottom-inner">
@@ -747,7 +859,7 @@
   let activeLots = [];
   let staging = [];
   let lotFilter = 'all';
-  let selectedLotKey = null; // null = Mod Lot Baharu
+  let selectedLotKey = null;
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('inpTarikh').value = new Date().toISOString().split('T')[0];
@@ -772,6 +884,7 @@
     try { staging = JSON.parse(localStorage.getItem(LS_DRAF) || '[]'); } catch (e) { staging = []; }
     updateMasterCounters();
     renderMasterList();
+    renderActiveLotChips();
     renderStaging();
     updateQueueCounter();
   }
@@ -800,6 +913,7 @@
     document.getElementById('viewMonitor').style.display = (tab === 'monitor') ? 'block' : 'none';
     document.getElementById('viewMaster').style.display = (tab === 'master') ? 'block' : 'none';
     document.getElementById('bottomSubmitBar').style.display = (tab === 'input') ? 'block' : 'none';
+    document.getElementById('lotSwitcherBar').style.display = (tab === 'input') ? 'block' : 'none';
     if (tab === 'monitor') renderMonitorLots();
     if (tab === 'master') renderMasterList();
   }
@@ -840,22 +954,77 @@
     document.getElementById('mstListCount').textContent = masterData.length + ' Artikel';
   }
 
-  // ==================== V3.1: PILIHAN LOT AKTIF & RINGKASAN PADAT ====================
+  // ==================== V3.1: BAR PENGEMUDI LOT & MODAL TUKAR LOT AKTIF ====================
   function renderActiveLotChips() {
-    const bar = document.getElementById('activeLotChips');
-    let html = `<button class="lot-chip new-lot ${selectedLotKey === null ? 'active' : ''}" onclick="startNewLotMode()">+ Lot Baharu</button>`;
+    const cntEl = document.getElementById('btnActiveLotCount');
+    if (cntEl) cntEl.textContent = activeLots.length;
 
-    activeLots.forEach(lot => {
-      const isAct = (selectedLotKey === lot.lotKey);
-      html += `
-        <button class="lot-chip ${isAct ? 'active' : ''}" onclick="selectActiveLot('${escapeJs(lot.lotKey)}')">
-          <span>${lot.lotNo}</span>
-          <span style="font-size:0.7rem; color:${isAct ? '#bae6fd' : 'var(--muted)'};">(${lot.article} • ${lot.totalRolls})</span>
-        </button>
+    const btnCenter = document.getElementById('btnCenterLot');
+    if (!btnCenter) return;
+
+    if (activeLots.length === 0) {
+      btnCenter.textContent = '+ Lot Baharu ▲';
+      btnCenter.classList.add('is-new');
+      return;
+    }
+
+    const idx = activeLots.findIndex(l => l.lotKey === selectedLotKey);
+    if (idx === -1) {
+      btnCenter.textContent = `+ Lot Baharu (${activeLots.length} Lot) ▲`;
+      btnCenter.classList.add('is-new');
+    } else {
+      const cur = activeLots[idx];
+      btnCenter.textContent = `${cur.lotNo} (${cur.totalRolls} roll) ▲`;
+      btnCenter.classList.remove('is-new');
+    }
+  }
+
+  function openLotSwitcherModal() {
+    document.getElementById('modalLotSearch').value = '';
+    renderLotSwitcherModal();
+    document.getElementById('lotSwitcherModal').style.display = 'flex';
+  }
+
+  function closeLotSwitcherModal() {
+    document.getElementById('lotSwitcherModal').style.display = 'none';
+  }
+
+  function renderLotSwitcherModal() {
+    const box = document.getElementById('modalLotList');
+    const q = (document.getElementById('modalLotSearch').value || '').trim().toLowerCase();
+
+    const filtered = activeLots.filter(lot =>
+      !q ||
+      lot.lotNo.toLowerCase().includes(q) ||
+      lot.article.toLowerCase().includes(q) ||
+      (lot.itemMaster || '').toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+      box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px; font-size:0.84rem;">Tiada Lot ditemui. Tekan <strong>+ Lot Baru</strong> di atas.</div>';
+      return;
+    }
+
+    box.innerHTML = filtered.map(lot => {
+      const isAct = (lot.lotKey === selectedLotKey);
+      const statusBadge = lot.isComplete
+        ? `<span style="color:var(--success); font-size:0.72rem; font-weight:800;">✓ LENGKAP</span>`
+        : `<span style="color:var(--primary); font-size:0.72rem; font-weight:700;">Excel: ${lot.excelCount}/${lot.totalRolls}</span>`;
+
+      return `
+        <div class="lot-pick-card ${isAct ? 'active-pick' : ''}" onclick="selectActiveLot('${escapeJs(lot.lotKey)}', true); closeLotSwitcherModal();">
+          <div class="lot-pick-left">
+            <div class="lot-pick-badges">
+              <span class="art-pill">${lot.article}</span>
+              ${statusBadge}
+            </div>
+            <div class="lot-pick-meta">${lot.totalRolls} roll (${lot.totalLength} m) • ${lot.tarikh}</div>
+            <div class="lot-pick-action ${isAct ? 'is-active' : ''}">${isAct ? '• AKTIF' : 'Pilih →'}</div>
+          </div>
+          <div class="lot-pick-no">${lot.lotNo}</div>
+        </div>
       `;
-    });
-
-    bar.innerHTML = html;
+    }).join('');
   }
 
   function selectActiveLot(lotKey, jumpToInput = false) {
@@ -866,7 +1035,6 @@
     document.getElementById('inpLot').value = lot.lotNo;
     document.getElementById('inpArticle').value = lot.article;
 
-    // Cari panjang standard (dari roll terakhir atau Master)
     const foundMaster = masterData.find(m => m.article.toLowerCase() === lot.article.toLowerCase());
     const itemMasterText = lot.itemMaster || (foundMaster ? foundMaster.itemMaster : '');
     document.getElementById('inpItemMaster').value = itemMasterText;
@@ -882,7 +1050,6 @@
     document.getElementById('inpDefaultLen').value = stdLen;
     document.getElementById('inpSingleLen').value = stdLen;
 
-    // Auto-cadang nombor roll seterusnya (Roll terakhir + 1)
     let nextRollNum = 1;
     if (lot.rolls && lot.rolls.length > 0) {
       const maxRoll = Math.max(...lot.rolls.map(r => parseInt(r.rollNo, 10) || 0));
@@ -892,7 +1059,6 @@
     document.getElementById('inpTo').value = '';
     document.getElementById('inpSingleRoll').value = nextRollNum;
 
-    // Papar kotak ringkasan padat & sembunyikan borang panjang
     updateSummaryBox(lot.totalRolls);
     document.getElementById('batchSummaryBox').style.display = 'block';
     document.getElementById('batchFormBox').style.display = 'none';
@@ -1307,7 +1473,6 @@
         renderActiveLotChips();
         renderMonitorLots();
 
-        // Jika Lot yang dipilih masih aktif, kemas kini bilangan rolls di Sheet
         if (selectedLotKey) {
           const updatedLot = activeLots.find(l => l.lotKey === selectedLotKey);
           if (updatedLot) {
