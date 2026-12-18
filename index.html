@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shah Alam Roll Tracker V3.0</title>
+  <title>Shah Alam Roll Tracker V3.1</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -109,6 +109,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     label {
@@ -129,9 +130,89 @@
       font-size: 0.95rem;
       outline: none;
     }
-    input:focus { border-color: var(--primary); }
+    input:focus, select:focus { border-color: var(--primary); }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Active Lot Selector Chips */
+    .lot-chip-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .lot-chip-bar::-webkit-scrollbar { display: none; }
+    .lot-chip {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .lot-chip.active {
+      background: rgba(2, 132, 199, 0.28);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .lot-chip.new-lot {
+      border-style: dashed;
+      border-color: var(--warning);
+      color: #fcd34d;
+    }
+    .lot-chip.new-lot.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-style: solid;
+      color: #fef08a;
+    }
+
+    /* Compact Locked Batch Summary */
+    .batch-summary {
+      background: var(--bg);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+    }
+    .batch-sum-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .batch-sum-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .batch-sum-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .batch-sum-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.74rem;
+    }
+    .meta-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 8px;
+      color: #cbd5e1;
+    }
 
     /* Smart Autocomplete Dropdown */
     .ac-wrap { position: relative; }
@@ -336,6 +417,11 @@
       align-items: center;
       font-size: 0.8rem;
     }
+    .lot-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     .lot-rolls-box {
       display: none;
       margin-top: 10px;
@@ -408,7 +494,7 @@
 
 <header>
   <div>
-    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V3.0</span></h1>
+    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V3.1</span></h1>
     <div class="sub">Staf: <strong id="hdrStaff">-</strong> • <span id="netBadge" class="badge-online">Online</span></div>
   </div>
   <div style="display:flex; gap:6px;">
@@ -449,39 +535,65 @@
 
   <!-- ==================== TAB 1: INPUT ROLL (DRAF) ==================== -->
   <div id="viewInput">
+    <!-- 1. Pilih Lot Aktif / Lot Baharu -->
     <div class="card">
       <div class="card-title">
-        <span>1. Maklumat Batch (Pintar)</span>
+        <span>1. Pilih Lot Aktif / Baharu</span>
         <span id="masterCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
       </div>
 
-      <div class="row-2">
-        <div>
-          <label>Tarikh</label>
-          <input type="date" id="inpTarikh" />
+      <!-- Bar Pilihan Pantas Lot Aktif -->
+      <div id="activeLotChips" class="lot-chip-bar">
+        <button class="lot-chip new-lot active" onclick="startNewLotMode()">+ Lot Baharu</button>
+      </div>
+
+      <!-- Ringkasan Padat (Apabila Lot Aktif Dipilih) -->
+      <div id="batchSummaryBox" class="batch-summary">
+        <div class="batch-sum-top">
+          <div>
+            <div class="batch-sum-title" id="sumTitle">-</div>
+            <div class="batch-sum-sub" id="sumItemMaster">-</div>
+          </div>
+          <button class="btn btn-ghost btn-xs" onclick="toggleEditBatchForm()">✏️ Ubah</button>
         </div>
-        <div>
-          <label>Lot No</label>
-          <input type="text" id="inpLot" placeholder="Cth: T000001" autocomplete="off" oninput="checkExistingLotHint()" />
+        <div class="batch-sum-meta">
+          <span class="meta-pill">📅 <span id="sumDate">-</span></span>
+          <span class="meta-pill">📏 <span id="sumLen">-</span> m</span>
+          <span class="meta-pill">📦 Di Sheet: <strong id="sumSheetRolls">0</strong> rolls</span>
         </div>
       </div>
 
-      <label>Article (Pilih dari Master atau taip baharu)</label>
-      <div class="ac-wrap">
-        <input type="text" id="inpArticle" placeholder="Klik atau taip Article..." autocomplete="off"
-          onfocus="showArticleDropdown()" oninput="onArticleInput()" />
-        <div id="articleDropdown" class="ac-list"></div>
+      <!-- Borang Penuh (Untuk Lot Baharu atau bila tekan Ubah) -->
+      <div id="batchFormBox">
+        <div class="row-2">
+          <div>
+            <label>Tarikh</label>
+            <input type="date" id="inpTarikh" onchange="updateSummaryFromInputs()" />
+          </div>
+          <div>
+            <label>Lot No</label>
+            <input type="text" id="inpLot" placeholder="Cth: T45500" autocomplete="off" oninput="checkExistingLotHint(); updateSummaryFromInputs();" />
+          </div>
+        </div>
+
+        <label>Article (Pilih dari Master atau taip baharu)</label>
+        <div class="ac-wrap">
+          <input type="text" id="inpArticle" placeholder="Klik atau taip Article..." autocomplete="off"
+            onfocus="showArticleDropdown()" oninput="onArticleInput()" />
+          <div id="articleDropdown" class="ac-list"></div>
+        </div>
+        <div id="articleHint" class="smart-hint"></div>
+        <div id="lotHint" class="smart-hint hint-lot"></div>
+
+        <label>Item Master (Auto dari Master / taip jika artikel baharu)</label>
+        <input type="text" id="inpItemMaster" placeholder="Cth: TS20 T0052 400 035" autocomplete="off" oninput="onItemMasterManualInput(); updateSummaryFromInputs();" />
+
+        <label>Length Standard (m) — Auto kesan dari Master</label>
+        <input type="number" id="inpDefaultLen" inputmode="decimal" placeholder="Cth: 35 atau 100" oninput="updateSummaryFromInputs()" />
       </div>
-      <div id="articleHint" class="smart-hint"></div>
-      <div id="lotHint" class="smart-hint hint-lot"></div>
-
-      <label>Item Master (Auto dari Master / taip jika artikel baharu)</label>
-      <input type="text" id="inpItemMaster" placeholder="Cth: TS20 T0052 400 035" autocomplete="off" oninput="onItemMasterManualInput()" />
-
-      <label>Length Standard (m) — Auto kesan dari Master</label>
-      <input type="number" id="inpDefaultLen" inputmode="decimal" placeholder="Cth: 35 atau 100" />
     </div>
 
+    <!-- 2. Masukkan Roll No -->
     <div class="card">
       <div class="card-title">2. Masukkan Roll No (Format 001)</div>
       <div class="tabs">
@@ -521,6 +633,7 @@
       </div>
     </div>
 
+    <!-- 3. Senarai Draf -->
     <div class="card">
       <div class="card-title">
         <span>3. Senarai Draf (<span id="stagingCount">0</span> Rolls)</span>
@@ -634,6 +747,7 @@
   let activeLots = [];
   let staging = [];
   let lotFilter = 'all';
+  let selectedLotKey = null; // null = Mod Lot Baharu
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('inpTarikh').value = new Date().toISOString().split('T')[0];
@@ -642,7 +756,6 @@
     window.addEventListener('online', () => { updateNetworkBadge(); syncPendingQueue(); });
     window.addEventListener('offline', updateNetworkBadge);
 
-    // Tutup dropdown artikel jika klik di luar
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.ac-wrap')) {
         document.getElementById('articleDropdown').style.display = 'none';
@@ -711,7 +824,6 @@
   }
 
   // ==================== SMART LENGTH EXTRACTOR ====================
-  // Sokong "4.5m x 100m" DAN "TS20 T0052 400 035" (kod hujung 035 -> 35)
   function extractLengthSmart(text) {
     if (!text) return '';
     const s = String(text).trim();
@@ -726,6 +838,116 @@
     document.getElementById('masterCount').textContent = masterData.length + ' Artikel';
     document.getElementById('navMasterCount').textContent = masterData.length;
     document.getElementById('mstListCount').textContent = masterData.length + ' Artikel';
+  }
+
+  // ==================== V3.1: PILIHAN LOT AKTIF & RINGKASAN PADAT ====================
+  function renderActiveLotChips() {
+    const bar = document.getElementById('activeLotChips');
+    let html = `<button class="lot-chip new-lot ${selectedLotKey === null ? 'active' : ''}" onclick="startNewLotMode()">+ Lot Baharu</button>`;
+
+    activeLots.forEach(lot => {
+      const isAct = (selectedLotKey === lot.lotKey);
+      html += `
+        <button class="lot-chip ${isAct ? 'active' : ''}" onclick="selectActiveLot('${escapeJs(lot.lotKey)}')">
+          <span>${lot.lotNo}</span>
+          <span style="font-size:0.7rem; color:${isAct ? '#bae6fd' : 'var(--muted)'};">(${lot.article} • ${lot.totalRolls})</span>
+        </button>
+      `;
+    });
+
+    bar.innerHTML = html;
+  }
+
+  function selectActiveLot(lotKey, jumpToInput = false) {
+    const lot = activeLots.find(l => l.lotKey === lotKey);
+    if (!lot) return;
+
+    selectedLotKey = lot.lotKey;
+    document.getElementById('inpLot').value = lot.lotNo;
+    document.getElementById('inpArticle').value = lot.article;
+
+    // Cari panjang standard (dari roll terakhir atau Master)
+    const foundMaster = masterData.find(m => m.article.toLowerCase() === lot.article.toLowerCase());
+    const itemMasterText = lot.itemMaster || (foundMaster ? foundMaster.itemMaster : '');
+    document.getElementById('inpItemMaster').value = itemMasterText;
+
+    let stdLen = '';
+    if (lot.rolls && lot.rolls.length > 0 && lot.rolls[lot.rolls.length - 1].length) {
+      stdLen = lot.rolls[lot.rolls.length - 1].length;
+    } else if (foundMaster && foundMaster.length) {
+      stdLen = foundMaster.length;
+    } else {
+      stdLen = extractLengthSmart(itemMasterText);
+    }
+    document.getElementById('inpDefaultLen').value = stdLen;
+    document.getElementById('inpSingleLen').value = stdLen;
+
+    // Auto-cadang nombor roll seterusnya (Roll terakhir + 1)
+    let nextRollNum = 1;
+    if (lot.rolls && lot.rolls.length > 0) {
+      const maxRoll = Math.max(...lot.rolls.map(r => parseInt(r.rollNo, 10) || 0));
+      nextRollNum = maxRoll + 1;
+    }
+    document.getElementById('inpFrom').value = nextRollNum;
+    document.getElementById('inpTo').value = '';
+    document.getElementById('inpSingleRoll').value = nextRollNum;
+
+    // Papar kotak ringkasan padat & sembunyikan borang panjang
+    updateSummaryBox(lot.totalRolls);
+    document.getElementById('batchSummaryBox').style.display = 'block';
+    document.getElementById('batchFormBox').style.display = 'none';
+    setArticleHint('', '');
+    document.getElementById('lotHint').style.display = 'none';
+
+    renderActiveLotChips();
+    if (jumpToInput) {
+      switchMainTab('input');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    showToast(`Lot ${lot.lotNo} (${lot.article}) dipilih • Sambung Roll ${padRoll(nextRollNum)}`);
+  }
+
+  function startNewLotMode() {
+    selectedLotKey = null;
+    document.getElementById('inpLot').value = '';
+    document.getElementById('inpArticle').value = '';
+    document.getElementById('inpItemMaster').value = '';
+    document.getElementById('inpDefaultLen').value = '';
+    document.getElementById('inpSingleLen').value = '';
+    document.getElementById('inpFrom').value = '';
+    document.getElementById('inpTo').value = '';
+    document.getElementById('inpSingleRoll').value = '';
+
+    document.getElementById('batchSummaryBox').style.display = 'none';
+    document.getElementById('batchFormBox').style.display = 'block';
+    setArticleHint('', '');
+    document.getElementById('lotHint').style.display = 'none';
+    renderActiveLotChips();
+  }
+
+  function toggleEditBatchForm() {
+    const form = document.getElementById('batchFormBox');
+    form.style.display = (form.style.display === 'none') ? 'block' : 'none';
+  }
+
+  function updateSummaryBox(sheetRollsCount) {
+    const art = document.getElementById('inpArticle').value.trim() || '-';
+    const lot = document.getElementById('inpLot').value.trim() || '-';
+    const im  = document.getElementById('inpItemMaster').value.trim() || '(Tiada Item Master)';
+    const dt  = document.getElementById('inpTarikh').value || '-';
+    const len = document.getElementById('inpDefaultLen').value.trim() || '-';
+
+    document.getElementById('sumTitle').textContent = `${art} — Lot ${lot}`;
+    document.getElementById('sumItemMaster').textContent = im;
+    document.getElementById('sumDate').textContent = dt;
+    document.getElementById('sumLen').textContent = len;
+    if (sheetRollsCount !== undefined) {
+      document.getElementById('sumSheetRolls').textContent = sheetRollsCount;
+    }
+  }
+
+  function updateSummaryFromInputs() {
+    if (selectedLotKey !== null) updateSummaryBox();
   }
 
   // ==================== SMART ARTICLE DROPDOWN (TAB INPUT) ====================
@@ -774,6 +996,7 @@
       }
       setArticleHint('match', `✅ Dipadankan dari Master (${found.article} • ${len ? len + 'm' : 'Panjang manual'})`);
     }
+    updateSummaryFromInputs();
     checkExistingLotHint();
   }
 
@@ -799,6 +1022,7 @@
     } else {
       setArticleHint('new', `✨ Artikel baharu "${val}" — isi Item Master & Length, ia akan auto-simpan ke Master apabila dihantar.`);
     }
+    updateSummaryFromInputs();
     checkExistingLotHint();
   }
 
@@ -819,7 +1043,6 @@
     }
   }
 
-  // Semak jika Lot sudah wujud di Sheet dan cadangkan Roll seterusnya (ala N&NW Checker)
   function checkExistingLotHint() {
     const art = document.getElementById('inpArticle').value.trim().toLowerCase();
     const lot = document.getElementById('inpLot').value.trim().toLowerCase();
@@ -828,16 +1051,15 @@
 
     const foundLot = activeLots.find(l => l.article.toLowerCase() === art && l.lotNo.toLowerCase() === lot);
     if (foundLot && foundLot.rolls.length > 0) {
-      const lastRoll = foundLot.rolls[foundLot.rolls.length - 1].rollNo;
-      const nextNum = (parseInt(lastRoll, 10) || 0) + 1;
-      el.innerHTML = `ℹ️ Lot ini sudah ada <strong>${foundLot.totalRolls} rolls</strong> di Sheet (Roll terakhir: <strong>${lastRoll}</strong>). Cadangan mula: <strong>${padRoll(nextNum)}</strong>`;
+      const maxRoll = Math.max(...foundLot.rolls.map(r => parseInt(r.rollNo, 10) || 0));
+      el.innerHTML = `ℹ️ Lot ini sudah ada <strong>${foundLot.totalRolls} rolls</strong> di Sheet (Roll terakhir: <strong>${padRoll(maxRoll)}</strong>). Cadangan mula: <strong>${padRoll(maxRoll + 1)}</strong>`;
       el.style.display = 'block';
     } else {
       el.style.display = 'none';
     }
   }
 
-  // ==================== MASTER TAB (URUS MASTER) ====================
+  // ==================== MASTER TAB ====================
   function onMasterFormItemInput() {
     const text = document.getElementById('mstItemMaster').value.trim();
     const autoLen = extractLengthSmart(text);
@@ -879,10 +1101,11 @@
   }
 
   function useMasterInInput(articleName) {
+    startNewLotMode();
     selectMasterArticle(articleName);
     switchMainTab('input');
     document.getElementById('inpLot').focus();
-    showToast(`Artikel ${articleName} sedia digunakan.`);
+    showToast(`Artikel ${articleName} sedia untuk Lot Baharu.`);
   }
 
   function editMasterItem(articleName) {
@@ -1001,7 +1224,6 @@
         added++;
       }
     }
-    // Kosongkan julat supaya tidak melekat untuk lot seterusnya
     document.getElementById('inpFrom').value = '';
     document.getElementById('inpTo').value = '';
     saveDraftLocal();
@@ -1082,8 +1304,18 @@
         localStorage.setItem(LS_MASTER, JSON.stringify(masterData));
         updateMasterCounters();
         renderMasterList();
+        renderActiveLotChips();
         renderMonitorLots();
-        checkExistingLotHint();
+
+        // Jika Lot yang dipilih masih aktif, kemas kini bilangan rolls di Sheet
+        if (selectedLotKey) {
+          const updatedLot = activeLots.find(l => l.lotKey === selectedLotKey);
+          if (updatedLot) {
+            updateSummaryBox(updatedLot.totalRolls);
+          } else {
+            startNewLotMode();
+          }
+        }
 
         if (data.stats) {
           document.getElementById('statArticles').textContent = data.stats.todayArticles || 0;
@@ -1091,7 +1323,7 @@
           document.getElementById('statReady').textContent = data.stats.readyToArchiveCount || 0;
           document.getElementById('navLotCount').textContent = data.stats.activeLotsCount || 0;
         }
-        showToast('Data Sheet, Master & Status Excel dikemas kini.');
+        showToast('Data Sheet, Master & Lot Aktif dikemas kini.');
       }
     } catch (e) {
       showToast('Gagal sync dari Sheet. Guna data cache.');
@@ -1157,8 +1389,9 @@
             <span>Excel: <strong style="color:${lot.isComplete ? 'var(--success)' : 'var(--primary)'};">${lot.excelCount}/${lot.totalRolls}</strong></span>
           </div>
 
-          <div style="display:flex; gap:8px;">
-            <button class="btn btn-ghost btn-sm" onclick="toggleLotRolls(${idx})">👁️ Lihat Rolls</button>
+          <div class="lot-actions">
+            <button class="btn btn-primary btn-sm" onclick="selectActiveLot('${escapeJs(lot.lotKey)}', true)">➕ Tambah Roll</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleLotRolls(${idx})">👁️ Rolls</button>
             ${archiveBtn}
           </div>
 
@@ -1210,7 +1443,7 @@
     }
   }
 
-  // ==================== HANTAR BATCH (DRAF -> SHEET + AUTO-LEARN MASTER) ====================
+  // ==================== HANTAR BATCH (DRAF -> SHEET) ====================
   function getQueue() {
     try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch (e) { return []; }
   }
