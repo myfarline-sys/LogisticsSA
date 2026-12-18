@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shah Alam Roll Tracker V2.0</title>
+  <title>Shah Alam Roll Tracker V2.1</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -72,7 +72,7 @@
     /* Main Nav Tabs */
     .main-nav {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
       background: var(--card);
       padding: 5px;
@@ -81,13 +81,13 @@
       margin-bottom: 14px;
     }
     .nav-btn {
-      padding: 10px;
+      padding: 10px 6px;
       border: none;
       border-radius: 9px;
       background: transparent;
       color: var(--muted);
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.78rem;
       cursor: pointer;
     }
     .nav-btn.active { background: var(--primary-dark); color: #fff; }
@@ -130,7 +130,6 @@
       outline: none;
     }
     input:focus { border-color: var(--primary); }
-    input[readonly] { background: #162032; color: #cbd5e1; }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
@@ -192,7 +191,7 @@
     .badge-online  { background: rgba(34, 197, 94, 0.18); color: var(--success); padding: 2px 7px; border-radius: 99px; font-size: 0.7rem; }
     .badge-offline { background: rgba(245, 158, 11, 0.18); color: var(--warning); padding: 2px 7px; border-radius: 99px; font-size: 0.7rem; }
 
-    /* Staging List (Draf) */
+    /* Staging & Master List */
     .staging-list {
       max-height: 300px;
       overflow-y: auto;
@@ -336,7 +335,7 @@
 
 <header>
   <div>
-    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V2.0</span></h1>
+    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V2.1</span></h1>
     <div class="sub">Staf: <strong id="hdrStaff">-</strong> • <span id="netBadge" class="badge-online">Online</span></div>
   </div>
   <div style="display:flex; gap:6px;">
@@ -370,8 +369,9 @@
 
   <!-- Navigasi Utama -->
   <div class="main-nav">
-    <button class="nav-btn active" id="navInput" onclick="switchMainTab('input')">📝 Input Roll (Draf)</button>
-    <button class="nav-btn" id="navMonitor" onclick="switchMainTab('monitor')">📦 Status & Arkib (<span id="navLotCount">0</span>)</button>
+    <button class="nav-btn active" id="navInput" onclick="switchMainTab('input')">📝 Input</button>
+    <button class="nav-btn" id="navMonitor" onclick="switchMainTab('monitor')">📦 Arkib (<span id="navLotCount">0</span>)</button>
+    <button class="nav-btn" id="navMaster" onclick="switchMainTab('master')">📋 Master (<span id="navMasterCount">0</span>)</button>
   </div>
 
   <!-- ==================== TAB 1: INPUT ROLL (DRAF) ==================== -->
@@ -397,8 +397,8 @@
       <input list="articleList" id="inpArticle" placeholder="Pilih atau taip Article..." autocomplete="off" oninput="onArticleChange()" />
       <datalist id="articleList"></datalist>
 
-      <label>Item Master (Auto)</label>
-      <input type="text" id="inpItemMaster" readonly placeholder="Akan terisi automatik..." />
+      <label>Item Master (Auto dari Master / boleh taip manual)</label>
+      <input type="text" id="inpItemMaster" placeholder="Auto dari Master (atau taip manual)..." oninput="onItemMasterManualInput()" />
 
       <label>Length Standard (m) — Auto dari Item Master</label>
       <input type="number" id="inpDefaultLen" inputmode="decimal" placeholder="Cth: 100" />
@@ -479,6 +479,33 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== TAB 3: MASTER ARTICLE ==================== -->
+  <div id="viewMaster" style="display:none;">
+    <div class="card">
+      <div class="card-title">Tambah / Kemas Kini Master Article</div>
+      <label>Article</label>
+      <input type="text" id="mstArticle" placeholder="Cth: TS50" autocomplete="off" />
+
+      <label>Item Master (Sertakan Width x Length untuk auto-panjang)</label>
+      <input type="text" id="mstItemMaster" placeholder="Cth: TS50 NON-WOVEN 4.5m x 100m" autocomplete="off" />
+
+      <button class="btn btn-primary" id="btnAddMaster" style="margin-top:12px;" onclick="saveMasterArticle()">+ Simpan ke Master Sheet</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Senarai Master Article</span>
+        <span id="mstListCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
+      </div>
+      <input type="text" id="searchMaster" placeholder="Cari Article atau Item Master..." oninput="renderMasterList()" style="margin-bottom:10px;" />
+      <div id="masterListBox" class="staging-list" style="max-height:360px;">
+        <div style="text-align:center; color:var(--muted); padding:16px; font-size:0.84rem;">
+          Tiada data Master. Tekan ↻ Sync atau tambah di atas.
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Sticky Bottom Submit (Hanya untuk Tab Input) -->
@@ -508,11 +535,14 @@
 <script>
   const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzL2ndLCGjaq2Is6ECW3o1Imf0iWumJ4-NMtyfiMjW-uhTzB3KPjSNpVbo3wHgGGFms/exec';
   const LS_URL    = 'sa_gas_url';
-  function getGasUrl() { return getGasUrl() || DEFAULT_GAS_URL; }
   const LS_STAFF  = 'sa_staff_name';
   const LS_MASTER = 'sa_master_cache';
   const LS_QUEUE  = 'sa_offline_queue';
   const LS_DRAF   = 'sa_staging_draf';
+
+  function getGasUrl() {
+    return localStorage.getItem(LS_URL) || DEFAULT_GAS_URL;
+  }
 
   let masterData = [];
   let activeLots = [];
@@ -560,13 +590,15 @@
   }
 
   function switchMainTab(tab) {
-    const isInput = (tab === 'input');
-    document.getElementById('navInput').classList.toggle('active', isInput);
-    document.getElementById('navMonitor').classList.toggle('active', !isInput);
-    document.getElementById('viewInput').style.display = isInput ? 'block' : 'none';
-    document.getElementById('viewMonitor').style.display = isInput ? 'none' : 'block';
-    document.getElementById('bottomSubmitBar').style.display = isInput ? 'block' : 'none';
-    if (!isInput) renderMonitorLots();
+    document.getElementById('navInput').classList.toggle('active', tab === 'input');
+    document.getElementById('navMonitor').classList.toggle('active', tab === 'monitor');
+    document.getElementById('navMaster').classList.toggle('active', tab === 'master');
+    document.getElementById('viewInput').style.display = (tab === 'input') ? 'block' : 'none';
+    document.getElementById('viewMonitor').style.display = (tab === 'monitor') ? 'block' : 'none';
+    document.getElementById('viewMaster').style.display = (tab === 'master') ? 'block' : 'none';
+    document.getElementById('bottomSubmitBar').style.display = (tab === 'input') ? 'block' : 'none';
+    if (tab === 'monitor') renderMonitorLots();
+    if (tab === 'master') renderMasterList();
   }
 
   function openSettings() {
@@ -598,6 +630,70 @@
       dl.appendChild(opt);
     });
     document.getElementById('masterCount').textContent = masterData.length + ' Artikel';
+    const navM = document.getElementById('navMasterCount');
+    if (navM) navM.textContent = masterData.length;
+    const mstC = document.getElementById('mstListCount');
+    if (mstC) mstC.textContent = masterData.length + ' Artikel';
+    renderMasterList();
+  }
+
+  function renderMasterList() {
+    const box = document.getElementById('masterListBox');
+    if (!box) return;
+    const q = (document.getElementById('searchMaster')?.value || '').trim().toLowerCase();
+    const filtered = masterData.filter(m =>
+      !q || m.article.toLowerCase().includes(q) || m.itemMaster.toLowerCase().includes(q)
+    );
+    if (filtered.length === 0) {
+      box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:16px; font-size:0.84rem;">Tiada data Master ditemui.</div>';
+      return;
+    }
+    box.innerHTML = filtered.map(m => {
+      const len = extractLengthFromItemMaster(m.itemMaster);
+      return `
+        <div class="roll-item" style="grid-template-columns: 1fr auto;">
+          <div class="roll-info">
+            <strong>${m.article}</strong>
+            <span class="meta">${m.itemMaster}</span>
+          </div>
+          <span class="badge badge-sheet">${len ? len + 'm' : '-'}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function saveMasterArticle() {
+    const article = document.getElementById('mstArticle').value.trim();
+    const itemMaster = document.getElementById('mstItemMaster').value.trim();
+    if (!article || !itemMaster) return showToast('Sila isi Article dan Item Master.');
+
+    const url = getGasUrl();
+    if (!url || !navigator.onLine) return showToast('Perlukan sambungan internet untuk simpan Master.');
+
+    const btn = document.getElementById('btnAddMaster');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'addMaster', article, itemMaster })
+      });
+      const result = await res.json();
+      if (result.status === 'ok') {
+        document.getElementById('mstArticle').value = '';
+        document.getElementById('mstItemMaster').value = '';
+        showToast('✅ ' + (result.message || 'Master Article disimpan!'));
+        syncAll();
+      } else {
+        showToast('Gagal: ' + (result.message || 'Ralat pelayan'));
+      }
+    } catch (e) {
+      showToast('Ralat sambungan semasa menyimpan Master.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '+ Simpan ke Master Sheet';
+    }
   }
 
   function extractLengthFromItemMaster(text) {
@@ -616,8 +712,15 @@
         document.getElementById('inpDefaultLen').value = autoLen;
         document.getElementById('inpSingleLen').value = autoLen;
       }
-    } else {
-      document.getElementById('inpItemMaster').value = '';
+    }
+  }
+
+  function onItemMasterManualInput() {
+    const text = document.getElementById('inpItemMaster').value.trim();
+    const autoLen = extractLengthFromItemMaster(text);
+    if (autoLen) {
+      document.getElementById('inpDefaultLen').value = autoLen;
+      document.getElementById('inpSingleLen').value = autoLen;
     }
   }
 
