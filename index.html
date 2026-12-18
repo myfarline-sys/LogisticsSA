@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shah Alam Roll Tracker V2.1</title>
+  <title>Shah Alam Roll Tracker V3.0</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -30,7 +30,7 @@
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 25;
       background: rgba(15, 23, 42, 0.96);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
@@ -133,6 +133,61 @@
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
+    /* Smart Autocomplete Dropdown */
+    .ac-wrap { position: relative; }
+    .ac-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #0b1220;
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      margin-top: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 35;
+      display: none;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+    }
+    .ac-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item:active { background: var(--card-2); }
+    .ac-item strong { color: var(--primary); font-size: 0.92rem; display: block; }
+    .ac-item small { color: var(--muted); font-size: 0.73rem; display: block; }
+
+    .smart-hint {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      display: none;
+      line-height: 1.4;
+    }
+    .hint-new {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+    .hint-match {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .hint-lot {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+
     /* Sub Tabs */
     .tabs {
       display: grid;
@@ -175,6 +230,7 @@
     .btn-danger  { background: var(--danger); color: #fff; }
     .btn-ghost   { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
     .btn-sm { padding: 7px 10px; font-size: 0.78rem; width: auto; }
+    .btn-xs { padding: 5px 8px; font-size: 0.72rem; width: auto; border-radius: 7px; }
 
     /* Status Badges */
     .badge {
@@ -193,11 +249,11 @@
 
     /* Staging & Master List */
     .staging-list {
-      max-height: 300px;
+      max-height: 340px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
     .roll-item {
       display: grid;
@@ -208,6 +264,23 @@
       padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
+    }
+    .master-item {
+      background: var(--card-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .master-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .master-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
     }
     .roll-info { font-size: 0.84rem; }
     .roll-info strong { color: var(--primary); font-size: 0.94rem; }
@@ -335,7 +408,7 @@
 
 <header>
   <div>
-    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V2.1</span></h1>
+    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V3.0</span></h1>
     <div class="sub">Staf: <strong id="hdrStaff">-</strong> • <span id="netBadge" class="badge-online">Online</span></div>
   </div>
   <div style="display:flex; gap:6px;">
@@ -378,7 +451,7 @@
   <div id="viewInput">
     <div class="card">
       <div class="card-title">
-        <span>1. Maklumat Batch (Kunci)</span>
+        <span>1. Maklumat Batch (Pintar)</span>
         <span id="masterCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
       </div>
 
@@ -389,19 +462,24 @@
         </div>
         <div>
           <label>Lot No</label>
-          <input type="text" id="inpLot" placeholder="Cth: L2612-01" autocomplete="off" />
+          <input type="text" id="inpLot" placeholder="Cth: T000001" autocomplete="off" oninput="checkExistingLotHint()" />
         </div>
       </div>
 
-      <label>Article (Taip untuk cari)</label>
-      <input list="articleList" id="inpArticle" placeholder="Pilih atau taip Article..." autocomplete="off" oninput="onArticleChange()" />
-      <datalist id="articleList"></datalist>
+      <label>Article (Pilih dari Master atau taip baharu)</label>
+      <div class="ac-wrap">
+        <input type="text" id="inpArticle" placeholder="Klik atau taip Article..." autocomplete="off"
+          onfocus="showArticleDropdown()" oninput="onArticleInput()" />
+        <div id="articleDropdown" class="ac-list"></div>
+      </div>
+      <div id="articleHint" class="smart-hint"></div>
+      <div id="lotHint" class="smart-hint hint-lot"></div>
 
-      <label>Item Master (Auto dari Master / boleh taip manual)</label>
-      <input type="text" id="inpItemMaster" placeholder="Auto dari Master (atau taip manual)..." oninput="onItemMasterManualInput()" />
+      <label>Item Master (Auto dari Master / taip jika artikel baharu)</label>
+      <input type="text" id="inpItemMaster" placeholder="Cth: TS20 T0052 400 035" autocomplete="off" oninput="onItemMasterManualInput()" />
 
-      <label>Length Standard (m) — Auto dari Item Master</label>
-      <input type="number" id="inpDefaultLen" inputmode="decimal" placeholder="Cth: 100" />
+      <label>Length Standard (m) — Auto kesan dari Master</label>
+      <input type="number" id="inpDefaultLen" inputmode="decimal" placeholder="Cth: 35 atau 100" />
     </div>
 
     <div class="card">
@@ -449,7 +527,7 @@
         <button class="btn btn-danger btn-sm" onclick="clearStaging()">Kosongkan</button>
       </div>
       <div style="font-size:0.74rem; color:var(--muted); margin-bottom:8px;">
-        Status permulaan: <span class="badge badge-draf">Draf</span>. Selepas dihantar, status berubah ke <span class="badge badge-sheet">Sheet</span>.
+        Status: <span class="badge badge-draf">Draf</span> → Hantar ke <span class="badge badge-sheet">Sheet</span>. Artikel baharu akan <strong>auto-simpan ke Master</strong>.
       </div>
       <div id="stagingList" class="staging-list">
         <div style="text-align:center; color:var(--muted); padding:18px; font-size:0.84rem;">
@@ -462,7 +540,7 @@
   <!-- ==================== TAB 2: STATUS SHEET / EXCEL & ARKIB ==================== -->
   <div id="viewMonitor" style="display:none;">
     <div style="font-size:0.76rem; color:var(--muted); margin-bottom:10px; line-height:1.45;">
-      Aliran Pengesahan: <span class="badge badge-draf">Draf</span> → <span class="badge badge-sheet">Sheet</span> → Isi <strong>1</strong> pada kolum <strong>Update</strong> di Google Sheet → <span class="badge badge-excel">Excel</span> → <strong>Arkib + Notifikasi</strong>.
+      Aliran: <span class="badge badge-draf">Draf</span> → <span class="badge badge-sheet">Sheet</span> → Isi <strong>1</strong> pada kolum <strong>Update</strong> di Google Sheet → <span class="badge badge-excel">Excel</span> → <strong>Arkib + Notifikasi</strong>.
     </div>
 
     <input type="text" id="searchLot" placeholder="Cari Article atau Lot No..." oninput="renderMonitorLots()" style="margin-bottom:10px;" />
@@ -484,11 +562,19 @@
   <div id="viewMaster" style="display:none;">
     <div class="card">
       <div class="card-title">Tambah / Kemas Kini Master Article</div>
-      <label>Article</label>
-      <input type="text" id="mstArticle" placeholder="Cth: TS50" autocomplete="off" />
+      <div class="row-2">
+        <div>
+          <label>Article</label>
+          <input type="text" id="mstArticle" placeholder="Cth: TS20" autocomplete="off" />
+        </div>
+        <div>
+          <label>Length Standard (m)</label>
+          <input type="number" id="mstLength" inputmode="decimal" placeholder="Auto / Cth: 35" />
+        </div>
+      </div>
 
-      <label>Item Master (Sertakan Width x Length untuk auto-panjang)</label>
-      <input type="text" id="mstItemMaster" placeholder="Cth: TS50 NON-WOVEN 4.5m x 100m" autocomplete="off" />
+      <label>Item Master</label>
+      <input type="text" id="mstItemMaster" placeholder="Cth: TS20 T0052 400 035" autocomplete="off" oninput="onMasterFormItemInput()" />
 
       <button class="btn btn-primary" id="btnAddMaster" style="margin-top:12px;" onclick="saveMasterArticle()">+ Simpan ke Master Sheet</button>
     </div>
@@ -499,7 +585,7 @@
         <span id="mstListCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
       </div>
       <input type="text" id="searchMaster" placeholder="Cari Article atau Item Master..." oninput="renderMasterList()" style="margin-bottom:10px;" />
-      <div id="masterListBox" class="staging-list" style="max-height:360px;">
+      <div id="masterListBox" class="staging-list" style="max-height:380px;">
         <div style="text-align:center; color:var(--muted); padding:16px; font-size:0.84rem;">
           Tiada data Master. Tekan ↻ Sync atau tambah di atas.
         </div>
@@ -508,7 +594,7 @@
   </div>
 </div>
 
-<!-- Sticky Bottom Submit (Hanya untuk Tab Input) -->
+<!-- Sticky Bottom Submit -->
 <div class="bottom-bar" id="bottomSubmitBar">
   <div class="bottom-inner">
     <button class="btn btn-success" id="btnSubmit" onclick="submitBatch()">Hantar ke Sheet (0 Rolls)</button>
@@ -556,24 +642,28 @@
     window.addEventListener('online', () => { updateNetworkBadge(); syncPendingQueue(); });
     window.addEventListener('offline', updateNetworkBadge);
 
+    // Tutup dropdown artikel jika klik di luar
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.ac-wrap')) {
+        document.getElementById('articleDropdown').style.display = 'none';
+      }
+    });
+
     syncAll();
-    if (!localStorage.getItem(LS_STAFF)) {
-      openSettings();
-    }
+    if (!localStorage.getItem(LS_STAFF)) openSettings();
   });
 
   function loadLocalState() {
     document.getElementById('hdrStaff').textContent = localStorage.getItem(LS_STAFF) || '-';
     try { masterData = JSON.parse(localStorage.getItem(LS_MASTER) || '[]'); } catch (e) { masterData = []; }
     try { staging = JSON.parse(localStorage.getItem(LS_DRAF) || '[]'); } catch (e) { staging = []; }
-    renderArticleDatalist();
+    updateMasterCounters();
+    renderMasterList();
     renderStaging();
     updateQueueCounter();
   }
 
-  function saveDraftLocal() {
-    localStorage.setItem(LS_DRAF, JSON.stringify(staging));
-  }
+  function saveDraftLocal() { localStorage.setItem(LS_DRAF, JSON.stringify(staging)); }
 
   function updateNetworkBadge() {
     const el = document.getElementById('netBadge');
@@ -620,21 +710,140 @@
     syncAll();
   }
 
-  function renderArticleDatalist() {
-    const dl = document.getElementById('articleList');
-    dl.innerHTML = '';
-    masterData.forEach(item => {
-      const opt = document.createElement('option');
-      opt.value = item.article;
-      opt.label = item.itemMaster;
-      dl.appendChild(opt);
-    });
+  // ==================== SMART LENGTH EXTRACTOR ====================
+  // Sokong "4.5m x 100m" DAN "TS20 T0052 400 035" (kod hujung 035 -> 35)
+  function extractLengthSmart(text) {
+    if (!text) return '';
+    const s = String(text).trim();
+    const mx = s.match(/x\s*(\d+(?:\.\d+)?)/i);
+    if (mx) return String(Number(mx[1]));
+    const mEnd = s.match(/\s(\d{2,4})$/);
+    if (mEnd) return String(Number(mEnd[1]));
+    return '';
+  }
+
+  function updateMasterCounters() {
     document.getElementById('masterCount').textContent = masterData.length + ' Artikel';
-    const navM = document.getElementById('navMasterCount');
-    if (navM) navM.textContent = masterData.length;
-    const mstC = document.getElementById('mstListCount');
-    if (mstC) mstC.textContent = masterData.length + ' Artikel';
-    renderMasterList();
+    document.getElementById('navMasterCount').textContent = masterData.length;
+    document.getElementById('mstListCount').textContent = masterData.length + ' Artikel';
+  }
+
+  // ==================== SMART ARTICLE DROPDOWN (TAB INPUT) ====================
+  function showArticleDropdown() {
+    renderArticleDropdown(document.getElementById('inpArticle').value.trim());
+  }
+
+  function renderArticleDropdown(query) {
+    const dd = document.getElementById('articleDropdown');
+    const q = (query || '').toLowerCase();
+    const matches = masterData.filter(m =>
+      !q || m.article.toLowerCase().includes(q) || (m.itemMaster || '').toLowerCase().includes(q)
+    ).slice(0, 30);
+
+    if (matches.length === 0) {
+      dd.style.display = 'none';
+      return;
+    }
+
+    dd.innerHTML = matches.map(m => {
+      const len = m.length || extractLengthSmart(m.itemMaster);
+      return `
+        <div class="ac-item" onclick="selectMasterArticle('${escapeJs(m.article)}')">
+          <div>
+            <strong>${m.article}</strong>
+            <small>${m.itemMaster || '-'}</small>
+          </div>
+          <span class="badge badge-sheet">${len ? len + 'm' : '-'}</span>
+        </div>
+      `;
+    }).join('');
+    dd.style.display = 'block';
+  }
+
+  function selectMasterArticle(articleName) {
+    const found = masterData.find(m => m.article.toLowerCase() === articleName.toLowerCase());
+    document.getElementById('inpArticle').value = found ? found.article : articleName;
+    document.getElementById('articleDropdown').style.display = 'none';
+
+    if (found) {
+      document.getElementById('inpItemMaster').value = found.itemMaster || '';
+      const len = found.length || extractLengthSmart(found.itemMaster);
+      if (len) {
+        document.getElementById('inpDefaultLen').value = len;
+        document.getElementById('inpSingleLen').value = len;
+      }
+      setArticleHint('match', `✅ Dipadankan dari Master (${found.article} • ${len ? len + 'm' : 'Panjang manual'})`);
+    }
+    checkExistingLotHint();
+  }
+
+  function onArticleInput() {
+    const val = document.getElementById('inpArticle').value.trim();
+    renderArticleDropdown(val);
+
+    if (!val) {
+      setArticleHint('', '');
+      checkExistingLotHint();
+      return;
+    }
+
+    const found = masterData.find(m => m.article.toLowerCase() === val.toLowerCase());
+    if (found) {
+      document.getElementById('inpItemMaster').value = found.itemMaster || '';
+      const len = found.length || extractLengthSmart(found.itemMaster);
+      if (len) {
+        document.getElementById('inpDefaultLen').value = len;
+        document.getElementById('inpSingleLen').value = len;
+      }
+      setArticleHint('match', `✅ Dipadankan dari Master (${found.article})`);
+    } else {
+      setArticleHint('new', `✨ Artikel baharu "${val}" — isi Item Master & Length, ia akan auto-simpan ke Master apabila dihantar.`);
+    }
+    checkExistingLotHint();
+  }
+
+  function setArticleHint(type, text) {
+    const el = document.getElementById('articleHint');
+    if (!text) { el.style.display = 'none'; return; }
+    el.className = 'smart-hint ' + (type === 'match' ? 'hint-match' : 'hint-new');
+    el.textContent = text;
+    el.style.display = 'block';
+  }
+
+  function onItemMasterManualInput() {
+    const text = document.getElementById('inpItemMaster').value.trim();
+    const autoLen = extractLengthSmart(text);
+    if (autoLen) {
+      document.getElementById('inpDefaultLen').value = autoLen;
+      document.getElementById('inpSingleLen').value = autoLen;
+    }
+  }
+
+  // Semak jika Lot sudah wujud di Sheet dan cadangkan Roll seterusnya (ala N&NW Checker)
+  function checkExistingLotHint() {
+    const art = document.getElementById('inpArticle').value.trim().toLowerCase();
+    const lot = document.getElementById('inpLot').value.trim().toLowerCase();
+    const el = document.getElementById('lotHint');
+    if (!art || !lot) { el.style.display = 'none'; return; }
+
+    const foundLot = activeLots.find(l => l.article.toLowerCase() === art && l.lotNo.toLowerCase() === lot);
+    if (foundLot && foundLot.rolls.length > 0) {
+      const lastRoll = foundLot.rolls[foundLot.rolls.length - 1].rollNo;
+      const nextNum = (parseInt(lastRoll, 10) || 0) + 1;
+      el.innerHTML = `ℹ️ Lot ini sudah ada <strong>${foundLot.totalRolls} rolls</strong> di Sheet (Roll terakhir: <strong>${lastRoll}</strong>). Cadangan mula: <strong>${padRoll(nextNum)}</strong>`;
+      el.style.display = 'block';
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
+  // ==================== MASTER TAB (URUS MASTER) ====================
+  function onMasterFormItemInput() {
+    const text = document.getElementById('mstItemMaster').value.trim();
+    const autoLen = extractLengthSmart(text);
+    if (autoLen && !document.getElementById('mstLength').value) {
+      document.getElementById('mstLength').value = autoLen;
+    }
   }
 
   function renderMasterList() {
@@ -642,31 +851,56 @@
     if (!box) return;
     const q = (document.getElementById('searchMaster')?.value || '').trim().toLowerCase();
     const filtered = masterData.filter(m =>
-      !q || m.article.toLowerCase().includes(q) || m.itemMaster.toLowerCase().includes(q)
+      !q || m.article.toLowerCase().includes(q) || (m.itemMaster || '').toLowerCase().includes(q)
     );
     if (filtered.length === 0) {
       box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:16px; font-size:0.84rem;">Tiada data Master ditemui.</div>';
       return;
     }
     box.innerHTML = filtered.map(m => {
-      const len = extractLengthFromItemMaster(m.itemMaster);
+      const len = m.length || extractLengthSmart(m.itemMaster);
       return `
-        <div class="roll-item" style="grid-template-columns: 1fr auto;">
-          <div class="roll-info">
-            <strong>${m.article}</strong>
-            <span class="meta">${m.itemMaster}</span>
+        <div class="master-item">
+          <div class="master-top">
+            <div class="roll-info">
+              <strong>${m.article}</strong>
+              <span class="meta">${m.itemMaster || '(Tiada Item Master)'}</span>
+            </div>
+            <span class="badge badge-sheet">${len ? len + ' m' : '-'}</span>
           </div>
-          <span class="badge badge-sheet">${len ? len + 'm' : '-'}</span>
+          <div class="master-actions">
+            <button class="btn btn-primary btn-xs" style="flex:1;" onclick="useMasterInInput('${escapeJs(m.article)}')">📝 Guna di Input</button>
+            <button class="btn btn-ghost btn-xs" onclick="editMasterItem('${escapeJs(m.article)}')">✏️ Edit</button>
+            <button class="btn btn-danger btn-xs" onclick="deleteMasterItem('${escapeJs(m.article)}')">🗑️</button>
+          </div>
         </div>
       `;
     }).join('');
   }
 
+  function useMasterInInput(articleName) {
+    selectMasterArticle(articleName);
+    switchMainTab('input');
+    document.getElementById('inpLot').focus();
+    showToast(`Artikel ${articleName} sedia digunakan.`);
+  }
+
+  function editMasterItem(articleName) {
+    const found = masterData.find(m => m.article.toLowerCase() === articleName.toLowerCase());
+    if (!found) return;
+    document.getElementById('mstArticle').value = found.article;
+    document.getElementById('mstItemMaster').value = found.itemMaster || '';
+    document.getElementById('mstLength').value = found.length || extractLengthSmart(found.itemMaster) || '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`Edit ${found.article} dan tekan Simpan.`);
+  }
+
   async function saveMasterArticle() {
     const article = document.getElementById('mstArticle').value.trim();
     const itemMaster = document.getElementById('mstItemMaster').value.trim();
-    if (!article || !itemMaster) return showToast('Sila isi Article dan Item Master.');
+    const length = document.getElementById('mstLength').value.trim() || extractLengthSmart(itemMaster);
 
+    if (!article) return showToast('Sila isi nama Article.');
     const url = getGasUrl();
     if (!url || !navigator.onLine) return showToast('Perlukan sambungan internet untuk simpan Master.');
 
@@ -677,13 +911,14 @@
     try {
       const res = await fetch(url, {
         method: 'POST',
-        body: JSON.stringify({ action: 'addMaster', article, itemMaster })
+        body: JSON.stringify({ action: 'addMaster', article, itemMaster, length })
       });
       const result = await res.json();
       if (result.status === 'ok') {
         document.getElementById('mstArticle').value = '';
         document.getElementById('mstItemMaster').value = '';
-        showToast('✅ ' + (result.message || 'Master Article disimpan!'));
+        document.getElementById('mstLength').value = '';
+        showToast('✅ ' + (result.message || 'Master disimpan!'));
         syncAll();
       } else {
         showToast('Gagal: ' + (result.message || 'Ralat pelayan'));
@@ -696,34 +931,29 @@
     }
   }
 
-  function extractLengthFromItemMaster(text) {
-    if (!text) return '';
-    const match = text.match(/x\s*(\d+(?:\.\d+)?)/i);
-    return match ? match[1] : '';
-  }
+  async function deleteMasterItem(articleName) {
+    if (!confirm(`Padam "${articleName}" daripada Master_Article?`)) return;
+    const url = getGasUrl();
+    if (!url || !navigator.onLine) return showToast('Perlukan sambungan internet.');
 
-  function onArticleChange() {
-    const val = document.getElementById('inpArticle').value.trim().toLowerCase();
-    const found = masterData.find(m => m.article.toLowerCase() === val);
-    if (found) {
-      document.getElementById('inpItemMaster').value = found.itemMaster;
-      const autoLen = extractLengthFromItemMaster(found.itemMaster);
-      if (autoLen) {
-        document.getElementById('inpDefaultLen').value = autoLen;
-        document.getElementById('inpSingleLen').value = autoLen;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'deleteMaster', article: articleName })
+      });
+      const result = await res.json();
+      if (result.status === 'ok') {
+        showToast(`🗑️ ${articleName} dipadam dari Master.`);
+        syncAll();
+      } else {
+        showToast('Gagal padam: ' + (result.message || 'Ralat'));
       }
+    } catch (e) {
+      showToast('Ralat sambungan semasa memadam.');
     }
   }
 
-  function onItemMasterManualInput() {
-    const text = document.getElementById('inpItemMaster').value.trim();
-    const autoLen = extractLengthFromItemMaster(text);
-    if (autoLen) {
-      document.getElementById('inpDefaultLen').value = autoLen;
-      document.getElementById('inpSingleLen').value = autoLen;
-    }
-  }
-
+  // ==================== INPUT ROLLS (DRAF) ====================
   function switchInputMode(mode) {
     document.getElementById('tabRange').classList.toggle('active', mode === 'range');
     document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
@@ -740,7 +970,7 @@
     const lotNo = document.getElementById('inpLot').value.trim();
     const defLen = document.getElementById('inpDefaultLen').value.trim();
     if (!tarikh) { showToast('Sila pilih Tarikh.'); return null; }
-    if (!article) { showToast('Sila pilih Article.'); return null; }
+    if (!article) { showToast('Sila pilih atau taip Article.'); return null; }
     if (!lotNo) { showToast('Sila masukkan Lot No.'); return null; }
     return { tarikh, article, itemMaster, lotNo, defLen };
   }
@@ -771,6 +1001,9 @@
         added++;
       }
     }
+    // Kosongkan julat supaya tidak melekat untuk lot seterusnya
+    document.getElementById('inpFrom').value = '';
+    document.getElementById('inpTo').value = '';
     saveDraftLocal();
     renderStaging();
     showToast(`Ditambah ke Draf: ${added} roll` + (skipped ? ` (${skipped} duplikasi)` : ''));
@@ -816,7 +1049,7 @@
       <div class="roll-item">
         <div class="roll-info">
           <strong>Roll ${item.rollNo}</strong> • ${item.article} <span class="badge badge-draf">Draf</span>
-          <span class="meta">Lot: ${item.lotNo} | ${item.tarikh}</span>
+          <span class="meta">Lot: ${item.lotNo} | ${item.itemMaster || '-'}</span>
         </div>
         <input type="number" class="roll-len-input" inputmode="decimal"
           value="${item.length}"
@@ -847,8 +1080,10 @@
         masterData = data.master || [];
         activeLots = data.activeLots || [];
         localStorage.setItem(LS_MASTER, JSON.stringify(masterData));
-        renderArticleDatalist();
+        updateMasterCounters();
+        renderMasterList();
         renderMonitorLots();
+        checkExistingLotHint();
 
         if (data.stats) {
           document.getElementById('statArticles').textContent = data.stats.todayArticles || 0;
@@ -856,7 +1091,7 @@
           document.getElementById('statReady').textContent = data.stats.readyToArchiveCount || 0;
           document.getElementById('navLotCount').textContent = data.stats.activeLotsCount || 0;
         }
-        showToast('Data Sheet & Status Excel dikemas kini.');
+        showToast('Data Sheet, Master & Status Excel dikemas kini.');
       }
     } catch (e) {
       showToast('Gagal sync dari Sheet. Guna data cache.');
@@ -881,7 +1116,7 @@
       if (q) {
         return lot.article.toLowerCase().includes(q) ||
                lot.lotNo.toLowerCase().includes(q) ||
-               lot.itemMaster.toLowerCase().includes(q);
+               (lot.itemMaster || '').toLowerCase().includes(q);
       }
       return true;
     });
@@ -905,7 +1140,7 @@
 
       const archiveBtn = lot.isComplete
         ? `<button class="btn btn-success btn-sm" style="flex:1;" onclick="archiveLot('${escapeJs(lot.article)}', '${escapeJs(lot.lotNo)}', this)">📦 Pindah ke Arkib</button>`
-        : `<button class="btn btn-ghost btn-sm" style="flex:1;" disabled title="Tanda semua kolum Update di Google Sheet dahulu">⏳ Belum Lengkap Excel</button>`;
+        : `<button class="btn btn-ghost btn-sm" style="flex:1;" disabled>⏳ Belum Lengkap Excel</button>`;
 
       return `
         <div class="lot-card ${lot.isComplete ? 'complete' : ''}">
@@ -946,9 +1181,7 @@
   }
 
   async function archiveLot(article, lotNo, btnEl) {
-    if (!confirm(`Pindahkan semua roll bagi ${article} (Lot ${lotNo}) ke Arkib dan hantar notifikasi Telegram & Email?`)) {
-      return;
-    }
+    if (!confirm(`Pindahkan semua roll bagi ${article} (Lot ${lotNo}) ke Arkib dan hantar notifikasi Telegram & Email?`)) return;
     const url = getGasUrl();
     if (!url || !navigator.onLine) return showToast('Perlukan sambungan internet untuk mengarkib.');
 
@@ -959,12 +1192,7 @@
     try {
       const res = await fetch(url, {
         method: 'POST',
-        body: JSON.stringify({
-          action: 'archiveLot',
-          article: article,
-          lotNo: lotNo,
-          staff: staff
-        })
+        body: JSON.stringify({ action: 'archiveLot', article, lotNo, staff })
       });
       const result = await res.json();
       if (result.status === 'ok') {
@@ -982,7 +1210,7 @@
     }
   }
 
-  // ==================== HANTAR BATCH (DRAF -> SHEET) ====================
+  // ==================== HANTAR BATCH (DRAF -> SHEET + AUTO-LEARN MASTER) ====================
   function getQueue() {
     try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch (e) { return []; }
   }
@@ -1024,12 +1252,15 @@
 
       if (result.status === 'ok') {
         staging = []; saveDraftLocal(); renderStaging();
-        let msg = `Berjaya pindah ${result.insertedCount} roll ke Sheet (Status: Sheet).`;
+        let msg = `✅ ${result.insertedCount} roll dihantar ke Sheet.`;
+        if (result.autoLearnedCount > 0) {
+          msg += ` (${result.autoLearnedCount} Artikel baharu auto-simpan ke Master!)`;
+        }
         if (result.duplicateCount > 0) {
           const dupList = result.duplicates.map(d => d.rollNo).join(', ');
           msg += ` (${result.duplicateCount} duplikasi ditolak: ${dupList})`;
         }
-        showToast(msg, 4500);
+        showToast(msg, 5000);
         syncAll();
       } else {
         throw new Error(result.message || 'Ralat pelayan');
