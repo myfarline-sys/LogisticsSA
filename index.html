@@ -49,6 +49,27 @@
       border-radius: 10px;
       font-size: 0.85rem;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .icon-btn.syncing {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--primary);
+      pointer-events: none;
+    }
+    .sync-icon {
+      display: inline-block;
+      line-height: 1;
+    }
+    .icon-btn.syncing .sync-icon {
+      animation: spinSync 0.8s linear infinite;
+    }
+    @keyframes spinSync {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
     .container { max-width: 620px; margin: 0 auto; padding: 12px 14px; }
 
@@ -581,7 +602,7 @@
     <div class="sub">Staf: <strong id="hdrStaff">-</strong> • <span id="netBadge" class="badge-online">Online</span></div>
   </div>
   <div style="display:flex; gap:6px;">
-    <button class="icon-btn" onclick="syncAll()">↻ Sync</button>
+    <button class="icon-btn" id="btnSync" onclick="syncAll()"><span class="sync-icon">↻</span> <span class="sync-txt">Sync</span></button>
     <button class="icon-btn" onclick="openSettings()">⚙️</button>
   </div>
 </header>
@@ -791,10 +812,10 @@
   </div>
 </div>
 
-<!-- Sticky Lot Switcher Bar (Tukar Lot Aktif sahaja) -->
+<!-- Sticky Lot Switcher Bar (Lot Aktif sahaja) -->
 <div class="lot-switcher-bar" id="lotSwitcherBar">
   <div class="lot-switcher-inner">
-    <button class="sw-center is-new" id="btnCenterLot" onclick="openLotSwitcherModal()">+ Lot Baharu ▲</button>
+    <button class="sw-center is-new" id="btnCenterLot" onclick="openLotSwitcherModal()">Lot Aktif ▲</button>
   </div>
 </div>
 
@@ -860,6 +881,7 @@
   let staging = [];
   let lotFilter = 'all';
   let selectedLotKey = null;
+  let isSyncing = false;
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('inpTarikh').value = new Date().toISOString().split('T')[0];
@@ -954,7 +976,7 @@
     document.getElementById('mstListCount').textContent = masterData.length + ' Artikel';
   }
 
-  // ==================== V3.1: BAR PENGEMUDI LOT & MODAL TUKAR LOT AKTIF ====================
+  // ==================== V3.1: BAR LOT AKTIF & MODAL TUKAR LOT ====================
   function renderActiveLotChips() {
     const cntEl = document.getElementById('btnActiveLotCount');
     if (cntEl) cntEl.textContent = activeLots.length;
@@ -963,14 +985,14 @@
     if (!btnCenter) return;
 
     if (activeLots.length === 0) {
-      btnCenter.textContent = '+ Lot Baharu ▲';
+      btnCenter.textContent = 'Lot Aktif (0) ▲';
       btnCenter.classList.add('is-new');
       return;
     }
 
     const idx = activeLots.findIndex(l => l.lotKey === selectedLotKey);
     if (idx === -1) {
-      btnCenter.textContent = `+ Lot Baharu (${activeLots.length} Lot) ▲`;
+      btnCenter.textContent = `Lot Aktif (${activeLots.length} Lot) ▲`;
       btnCenter.classList.add('is-new');
     } else {
       const cur = activeLots[idx];
@@ -1457,9 +1479,23 @@
   }
 
   // ==================== SYNC & MONITOR LOT ====================
+  function setSyncButtonState(syncing) {
+    const btn = document.getElementById('btnSync');
+    if (!btn) return;
+    const txt = btn.querySelector('.sync-txt');
+    btn.classList.toggle('syncing', syncing);
+    btn.disabled = syncing;
+    if (txt) txt.textContent = syncing ? 'Syncing...' : 'Sync';
+  }
+
   async function syncAll() {
     const url = getGasUrl();
-    if (!url || !navigator.onLine) return;
+    if (!url) return showToast('Sila masukkan URL Apps Script dahulu.');
+    if (!navigator.onLine) return showToast('Offline: Tidak dapat sync buat masa ini.');
+    if (isSyncing) return;
+
+    isSyncing = true;
+    setSyncButtonState(true);
 
     try {
       const res = await fetch(url);
@@ -1489,9 +1525,14 @@
           document.getElementById('navLotCount').textContent = data.stats.activeLotsCount || 0;
         }
         showToast('Data Sheet, Master & Lot Aktif dikemas kini.');
+      } else {
+        showToast('Gagal sync: ' + (data.message || 'Ralat pelayan'));
       }
     } catch (e) {
       showToast('Gagal sync dari Sheet. Guna data cache.');
+    } finally {
+      isSyncing = false;
+      setSyncButtonState(false);
     }
   }
 
