@@ -692,11 +692,11 @@
         <div class="row-2">
           <div>
             <label>Dari Roll</label>
-            <input type="number" id="inpFrom" inputmode="numeric" placeholder="1" />
+            <input type="number" id="inpFrom" inputmode="numeric" placeholder="1"autocomplete="off" />
           </div>
           <div>
             <label>Hingga Roll</label>
-            <input type="number" id="inpTo" inputmode="numeric" placeholder="25" />
+            <input type="number" id="inpTo" inputmode="numeric" placeholder="25"autocomplete="off" />
           </div>
         </div>
         <button class="btn btn-primary" style="margin-top:12px;" onclick="generateRange()">+ Jana ke Draf</button>
@@ -840,7 +840,7 @@
     <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec" />
 
     <label>PIN / Token Keselamatan (Pilihan — jika diset di Apps Script)</label>
-    <input type="password" id="setToken" placeholder="Biarkan kosong jika tidak digunakan" autocomplete="off" />
+    <input type="text" id="setToken" placeholder="Biarkan kosong jika tidak digunakan" autocomplete="off" />
 
     <div class="row-2" style="margin-top:16px;">
       <button class="btn btn-primary" onclick="saveSettings()">Simpan</button>
