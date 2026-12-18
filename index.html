@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shah Alam Roll Tracker V3.1</title>
+  <title>Shah Alam Roll Tracker V4.0</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -407,7 +407,7 @@
       margin-top: 10px;
       border-top: 1px solid var(--border);
       padding-top: 8px;
-      max-height: 220px;
+      max-height: 240px;
       overflow-y: auto;
     }
     .lot-roll-row {
@@ -419,7 +419,7 @@
       border-bottom: 1px solid rgba(51, 65, 85, 0.5);
     }
 
-    /* V3.1 Lot Switcher Bar */
+    /* Lot Switcher Bar */
     .lot-switcher-bar {
       position: fixed;
       bottom: 62px;
@@ -585,7 +585,7 @@
 
 <header>
   <div>
-    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V3.1</span></h1>
+    <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V4.0</span></h1>
     <div class="sub">Staf: <strong id="hdrStaff">-</strong> • <span id="netBadge" class="badge-online">Online</span></div>
   </div>
   <div style="display:flex; gap:6px;">
@@ -611,7 +611,7 @@
       <div class="stat-val" id="statReady" style="color:var(--success);">0</div>
       <div class="stat-lbl">Sedia Arkib</div>
     </div>
-    <div class="stat-box" onclick="syncPendingQueue()" style="cursor:pointer;">
+    <div class="stat-box" onclick="syncPendingQueue(true)" style="cursor:pointer;">
       <div class="stat-val" id="statQueue" style="color:var(--warning);">0</div>
       <div class="stat-lbl">Draf Offline</div>
     </div>
@@ -739,15 +739,16 @@
   <!-- ==================== TAB 2: STATUS SHEET / EXCEL & ARKIB ==================== -->
   <div id="viewMonitor" style="display:none;">
     <div style="font-size:0.76rem; color:var(--muted); margin-bottom:10px; line-height:1.45;">
-      Aliran: <span class="badge badge-draf">Draf</span> → <span class="badge badge-sheet">Sheet</span> → Isi <strong>1</strong> pada kolum <strong>Update</strong> di Google Sheet → <span class="badge badge-excel">Excel</span> → <strong>Arkib + Notifikasi</strong>.
+      Aliran: <span class="badge badge-draf">Draf</span> → <span class="badge badge-sheet">Sheet</span> → Isi <strong>1</strong> pada kolum <strong>Update</strong> di Google Sheet → <span class="badge badge-excel">Excel</span> → <strong>Arkib Fail Tahunan + Notifikasi</strong>.
     </div>
 
-    <input type="text" id="searchLot" placeholder="Cari Article atau Lot No..." oninput="renderMonitorLots()" style="margin-bottom:10px;" />
+    <input type="text" id="searchLot" placeholder="Cari Article atau Lot No..." oninput="debouncedRenderMonitor()" style="margin-bottom:10px;" />
 
     <div class="filter-bar">
       <button class="filter-chip active" id="fltAll" onclick="setLotFilter('all')">Semua Lot</button>
-      <button class="filter-chip" id="fltReady" onclick="setLotFilter('ready')">✅ Sedia Arkib (Excel)</button>
+      <button class="filter-chip" id="fltReady" onclick="setLotFilter('ready')">✅ Sedia Arkib</button>
       <button class="filter-chip" id="fltSheet" onclick="setLotFilter('sheet')">⏳ Masih Sheet</button>
+      <button class="filter-chip" id="fltHistory" onclick="setLotFilter('history')">📚 Sejarah Arkib</button>
     </div>
 
     <div id="lotMonitorList">
@@ -783,8 +784,8 @@
         <span>Senarai Master Article</span>
         <span id="mstListCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
       </div>
-      <input type="text" id="searchMaster" placeholder="Cari Article atau Item Master..." oninput="renderMasterList()" style="margin-bottom:10px;" />
-      <div id="masterListBox" class="staging-list" style="max-height:380px;">
+      <input type="text" id="searchMaster" placeholder="Cari Article atau Item Master..." oninput="debouncedRenderMaster()" style="margin-bottom:10px;" />
+      <div id="masterListBox" class="staging-list" style="max-height:420px;">
         <div style="text-align:center; color:var(--muted); padding:16px; font-size:0.84rem;">
           Tiada data Master. Tekan ↻ Sync atau tambah di atas.
         </div>
@@ -811,7 +812,7 @@
       </div>
     </div>
 
-    <input type="text" id="modalLotSearch" placeholder="🔍 Tapis No. Lot / Article / Item Master..." oninput="renderLotSwitcherModal()" />
+    <input type="text" id="modalLotSearch" placeholder="🔍 Tapis No. Lot / Article / Item Master..." oninput="debouncedRenderModalLots()" />
 
     <div id="modalLotList" class="lot-modal-list">
       <div style="text-align:center; color:var(--muted); padding:20px; font-size:0.84rem;">
@@ -831,12 +832,15 @@
 <!-- Modal Tetapan -->
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
-    <div class="card-title">Tetapan Aplikasi</div>
+    <div class="card-title">Tetapan Aplikasi (V4.0)</div>
     <label>Nama Staf (Team Shah Alam)</label>
     <input type="text" id="setStaff" placeholder="Contoh: Ali / Abu / Siti" />
 
     <label>URL Web App Google Apps Script</label>
     <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+
+    <label>PIN / Token Keselamatan (Pilihan — jika diset di Apps Script)</label>
+    <input type="password" id="setToken" placeholder="Biarkan kosong jika tidak digunakan" autocomplete="off" />
 
     <div class="row-2" style="margin-top:16px;">
       <button class="btn btn-primary" onclick="saveSettings()">Simpan</button>
@@ -849,26 +853,154 @@
   const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzL2ndLCGjaq2Is6ECW3o1Imf0iWumJ4-NMtyfiMjW-uhTzB3KPjSNpVbo3wHgGGFms/exec';
   const LS_URL    = 'sa_gas_url';
   const LS_STAFF  = 'sa_staff_name';
+  const LS_TOKEN  = 'sa_api_token';
   const LS_MASTER = 'sa_master_cache';
   const LS_QUEUE  = 'sa_offline_queue';
   const LS_DRAF   = 'sa_staging_draf';
 
-  function getGasUrl() {
-    return localStorage.getItem(LS_URL) || DEFAULT_GAS_URL;
+  /* ==================== STORAN INDEXEDDB (ELAK HAD 5MB LOCALSTORAGE) ==================== */
+  const IDB_NAME = 'ShahAlamTrackerDB_V4';
+  const IDB_STORE = 'kv_store';
+  let idbConn = null;
+
+  function openIdb() {
+    return new Promise((resolve) => {
+      if (!window.indexedDB) return resolve(null);
+      if (idbConn) return resolve(idbConn);
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = (e) => { idbConn = e.target.result; resolve(idbConn); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
   }
 
+  async function storeSet(key, val) {
+    const db = await openIdb();
+    if (db) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (e) { resolve(false); }
+      });
+    }
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  async function storeGet(key, fallback) {
+    const db = await openIdb();
+    if (db) {
+      const val = await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(undefined);
+        } catch (e) { resolve(undefined); }
+      });
+      if (val !== undefined) return val;
+    }
+    // Migrasi automatik daripada localStorage V3 jika ada
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        await storeSet(key, parsed);
+        return parsed;
+      }
+    } catch (e) {}
+    return fallback;
+  }
+
+  function safeLsGet(key, def = '') {
+    try { return localStorage.getItem(key) || def; } catch (e) { return def; }
+  }
+  function safeLsSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+  function safeLsRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+
+  function getGasUrl() { return safeLsGet(LS_URL, DEFAULT_GAS_URL); }
+  function getApiToken() { return safeLsGet(LS_TOKEN, ''); }
+
+  function buildGetUrl(paramsObj) {
+    const base = getGasUrl();
+    const u = new URL(base);
+    const token = getApiToken();
+    if (token) u.searchParams.set('token', token);
+    if (paramsObj) {
+      Object.entries(paramsObj).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) u.searchParams.set(k, String(v));
+      });
+    }
+    return u.toString();
+  }
+
+  /* ==================== KESELAMATAN HTML & DEBOUNCE ==================== */
+  function escapeHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function escapeJs(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '\\"');
+  }
+
+  function debounce(fn, delay) {
+    let timer = null;
+    return function(...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
+  /* ==================== KEADAAN APLIKASI ==================== */
   let masterData = [];
   let activeLots = [];
+  let archiveHistory = [];
+  let archiveHistoryLoaded = false;
   let staging = [];
+  let offlineQueue = [];
+  let lotRollsCache = {}; // Cache rolls[] mengikut lotKey (Lazy-Loaded)
+
   let lotFilter = 'all';
   let selectedLotKey = null;
   let isSyncing = false;
+  let isSyncingQueue = false;
 
-  window.addEventListener('DOMContentLoaded', () => {
+  // Had paparan DOM (elak lag di telefon)
+  let monitorLimit = 30;
+  let masterLimit = 40;
+  let modalLotLimit = 40;
+
+  const debouncedRenderMonitor = debounce(() => { monitorLimit = 30; renderMonitorLots(); }, 250);
+  const debouncedRenderMaster  = debounce(() => { masterLimit = 40; renderMasterList(); }, 250);
+  const debouncedRenderModalLots = debounce(() => { modalLotLimit = 40; renderLotSwitcherModal(); }, 200);
+
+  window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('inpTarikh').value = new Date().toISOString().split('T')[0];
-    loadLocalState();
+    await loadLocalState();
     updateNetworkBadge();
-    window.addEventListener('online', () => { updateNetworkBadge(); syncPendingQueue(); });
+
+    window.addEventListener('online', () => { updateNetworkBadge(); syncPendingQueue(false); });
     window.addEventListener('offline', updateNetworkBadge);
 
     document.addEventListener('click', (e) => {
@@ -877,14 +1009,25 @@
       }
     });
 
+    if (!safeLsGet(LS_STAFF)) openSettings();
+
+    // Auto-hantar draf offline sebaik sahaja aplikasi dibuka dalam keadaan Online
+    if (navigator.onLine && offlineQueue.length > 0) {
+      await syncPendingQueue(false);
+    }
     syncAll();
-    if (!localStorage.getItem(LS_STAFF)) openSettings();
   });
 
-  function loadLocalState() {
-    document.getElementById('hdrStaff').textContent = localStorage.getItem(LS_STAFF) || '-';
-    try { masterData = JSON.parse(localStorage.getItem(LS_MASTER) || '[]'); } catch (e) { masterData = []; }
-    try { staging = JSON.parse(localStorage.getItem(LS_DRAF) || '[]'); } catch (e) { staging = []; }
+  async function loadLocalState() {
+    document.getElementById('hdrStaff').textContent = safeLsGet(LS_STAFF, '-');
+    masterData = await storeGet(LS_MASTER, []);
+    staging = await storeGet(LS_DRAF, []);
+    offlineQueue = await storeGet(LS_QUEUE, []);
+
+    if (!Array.isArray(masterData)) masterData = [];
+    if (!Array.isArray(staging)) staging = [];
+    if (!Array.isArray(offlineQueue)) offlineQueue = [];
+
     updateMasterCounters();
     renderMasterList();
     renderActiveLotChips();
@@ -892,7 +1035,8 @@
     updateQueueCounter();
   }
 
-  function saveDraftLocal() { localStorage.setItem(LS_DRAF, JSON.stringify(staging)); }
+  function saveDraftLocal() { storeSet(LS_DRAF, staging); }
+  function saveQueueLocal() { storeSet(LS_QUEUE, offlineQueue); updateQueueCounter(); }
 
   function updateNetworkBadge() {
     const el = document.getElementById('netBadge');
@@ -922,18 +1066,23 @@
   }
 
   function openSettings() {
-    document.getElementById('setStaff').value = localStorage.getItem(LS_STAFF) || '';
+    document.getElementById('setStaff').value = safeLsGet(LS_STAFF, '');
     document.getElementById('setUrl').value = getGasUrl();
+    document.getElementById('setToken').value = getApiToken();
     document.getElementById('settingsModal').style.display = 'flex';
   }
   function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
   function saveSettings() {
     const staff = document.getElementById('setStaff').value.trim();
     const url = document.getElementById('setUrl').value.trim();
+    const token = document.getElementById('setToken').value.trim();
     if (!staff) return showToast('Sila masukkan Nama Staf.');
-    localStorage.setItem(LS_STAFF, staff);
-    if (url) localStorage.setItem(LS_URL, url);
-    else localStorage.removeItem(LS_URL);
+    safeLsSet(LS_STAFF, staff);
+    if (url) safeLsSet(LS_URL, url);
+    else safeLsRemove(LS_URL);
+    if (token) safeLsSet(LS_TOKEN, token);
+    else safeLsRemove(LS_TOKEN);
+
     document.getElementById('hdrStaff').textContent = staff;
     closeSettings();
     showToast('Tetapan disimpan.');
@@ -982,12 +1131,18 @@
 
   function openLotSwitcherModal() {
     document.getElementById('modalLotSearch').value = '';
+    modalLotLimit = 40;
     renderLotSwitcherModal();
     document.getElementById('lotSwitcherModal').style.display = 'flex';
   }
 
   function closeLotSwitcherModal() {
     document.getElementById('lotSwitcherModal').style.display = 'none';
+  }
+
+  function loadMoreModalLots() {
+    modalLotLimit += 40;
+    renderLotSwitcherModal();
   }
 
   function renderLotSwitcherModal() {
@@ -1006,7 +1161,8 @@
       return;
     }
 
-    box.innerHTML = filtered.map(lot => {
+    const visible = filtered.slice(0, modalLotLimit);
+    let html = visible.map(lot => {
       const isAct = (lot.lotKey === selectedLotKey);
       const statusBadge = lot.isComplete
         ? `<span style="color:var(--success); font-size:0.72rem; font-weight:800;">✓ LENGKAP</span>`
@@ -1016,16 +1172,21 @@
         <div class="lot-pick-card ${isAct ? 'active-pick' : ''}" onclick="selectActiveLot('${escapeJs(lot.lotKey)}', true); closeLotSwitcherModal();">
           <div class="lot-pick-left">
             <div class="lot-pick-badges">
-              <span class="art-pill">${lot.article}</span>
+              <span class="art-pill">${escapeHtml(lot.article)}</span>
               ${statusBadge}
             </div>
-            <div class="lot-pick-meta">${lot.totalRolls} roll (${lot.totalLength} m) • ${lot.tarikh}</div>
+            <div class="lot-pick-meta">${lot.totalRolls} roll (${lot.totalLength} m) • ${escapeHtml(lot.tarikh)}</div>
             <div class="lot-pick-action ${isAct ? 'is-active' : ''}">${isAct ? '• AKTIF' : 'Pilih →'}</div>
           </div>
-          <div class="lot-pick-no">${lot.lotNo}</div>
+          <div class="lot-pick-no">${escapeHtml(lot.lotNo)}</div>
         </div>
       `;
     }).join('');
+
+    if (filtered.length > visible.length) {
+      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreModalLots()">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
+    }
+    box.innerHTML = html;
   }
 
   function selectActiveLot(lotKey, jumpToInput = false) {
@@ -1041,8 +1202,8 @@
     document.getElementById('inpItemMaster').value = itemMasterText;
 
     let stdLen = '';
-    if (lot.rolls && lot.rolls.length > 0 && lot.rolls[lot.rolls.length - 1].length) {
-      stdLen = lot.rolls[lot.rolls.length - 1].length;
+    if (lot.lastLength) {
+      stdLen = lot.lastLength;
     } else if (foundMaster && foundMaster.length) {
       stdLen = foundMaster.length;
     } else {
@@ -1051,11 +1212,7 @@
     document.getElementById('inpDefaultLen').value = stdLen;
     document.getElementById('inpSingleLen').value = stdLen;
 
-    let nextRollNum = 1;
-    if (lot.rolls && lot.rolls.length > 0) {
-      const maxRoll = Math.max(...lot.rolls.map(r => parseInt(r.rollNo, 10) || 0));
-      nextRollNum = maxRoll + 1;
-    }
+    const nextRollNum = (parseInt(lot.maxRollNo, 10) || 0) + 1;
     document.getElementById('inpFrom').value = nextRollNum;
     document.getElementById('inpTo').value = '';
     document.getElementById('inpSingleRoll').value = nextRollNum;
@@ -1138,10 +1295,10 @@
       return `
         <div class="ac-item" onclick="selectMasterArticle('${escapeJs(m.article)}')">
           <div>
-            <strong>${m.article}</strong>
-            <small>${m.itemMaster || '-'}</small>
+            <strong>${escapeHtml(m.article)}</strong>
+            <small>${escapeHtml(m.itemMaster || '-')}</small>
           </div>
-          <span class="badge badge-sheet">${len ? len + 'm' : '-'}</span>
+          <span class="badge badge-sheet">${len ? escapeHtml(len) + 'm' : '-'}</span>
         </div>
       `;
     }).join('');
@@ -1216,9 +1373,9 @@
     if (!art || !lot) { el.style.display = 'none'; return; }
 
     const foundLot = activeLots.find(l => l.article.toLowerCase() === art && l.lotNo.toLowerCase() === lot);
-    if (foundLot && foundLot.rolls.length > 0) {
-      const maxRoll = Math.max(...foundLot.rolls.map(r => parseInt(r.rollNo, 10) || 0));
-      el.innerHTML = `ℹ️ Lot ini sudah ada <strong>${foundLot.totalRolls} rolls</strong> di Sheet (Roll terakhir: <strong>${padRoll(maxRoll)}</strong>). Cadangan mula: <strong>${padRoll(maxRoll + 1)}</strong>`;
+    if (foundLot && foundLot.totalRolls > 0) {
+      const maxRoll = parseInt(foundLot.maxRollNo, 10) || 0;
+      el.innerHTML = `ℹ️ Lot ini sudah ada <strong>${foundLot.totalRolls} rolls</strong> di Sheet (Roll terakhir: <strong>${escapeHtml(padRoll(maxRoll))}</strong>). Cadangan mula: <strong>${escapeHtml(padRoll(maxRoll + 1))}</strong>`;
       el.style.display = 'block';
     } else {
       el.style.display = 'none';
@@ -1233,6 +1390,11 @@
     }
   }
 
+  function loadMoreMaster() {
+    masterLimit += 40;
+    renderMasterList();
+  }
+
   function renderMasterList() {
     const box = document.getElementById('masterListBox');
     if (!box) return;
@@ -1244,16 +1406,18 @@
       box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:16px; font-size:0.84rem;">Tiada data Master ditemui.</div>';
       return;
     }
-    box.innerHTML = filtered.map(m => {
+
+    const visible = filtered.slice(0, masterLimit);
+    let html = visible.map(m => {
       const len = m.length || extractLengthSmart(m.itemMaster);
       return `
         <div class="master-item">
           <div class="master-top">
             <div class="roll-info">
-              <strong>${m.article}</strong>
-              <span class="meta">${m.itemMaster || '(Tiada Item Master)'}</span>
+              <strong>${escapeHtml(m.article)}</strong>
+              <span class="meta">${escapeHtml(m.itemMaster || '(Tiada Item Master)')}</span>
             </div>
-            <span class="badge badge-sheet">${len ? len + ' m' : '-'}</span>
+            <span class="badge badge-sheet">${len ? escapeHtml(len) + ' m' : '-'}</span>
           </div>
           <div class="master-actions">
             <button class="btn btn-primary btn-xs" style="flex:1;" onclick="useMasterInInput('${escapeJs(m.article)}')">📝 Guna di Input</button>
@@ -1263,6 +1427,11 @@
         </div>
       `;
     }).join('');
+
+    if (filtered.length > visible.length) {
+      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreMaster()">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
+    }
+    box.innerHTML = html;
   }
 
   function useMasterInInput(articleName) {
@@ -1299,7 +1468,7 @@
     try {
       const res = await fetch(url, {
         method: 'POST',
-        body: JSON.stringify({ action: 'addMaster', article, itemMaster, length })
+        body: JSON.stringify({ action: 'addMaster', token: getApiToken(), article, itemMaster, length })
       });
       const result = await res.json();
       if (result.status === 'ok') {
@@ -1327,7 +1496,7 @@
     try {
       const res = await fetch(url, {
         method: 'POST',
-        body: JSON.stringify({ action: 'deleteMaster', article: articleName })
+        body: JSON.stringify({ action: 'deleteMaster', token: getApiToken(), article: articleName })
       });
       const result = await res.json();
       if (result.status === 'ok') {
@@ -1371,7 +1540,7 @@
     if (to - from > 200) return showToast('Had maksimum 200 roll sekali jana.');
 
     let added = 0, skipped = 0;
-    const staff = localStorage.getItem(LS_STAFF) || 'Unknown';
+    const staff = safeLsGet(LS_STAFF, 'Unknown');
     for (let r = from; r <= to; r++) {
       const rollNo = padRoll(r);
       const exists = staging.some(s =>
@@ -1404,7 +1573,7 @@
 
     const rollNo = padRoll(rawNum);
     const lenVal = document.getElementById('inpSingleLen').value.trim() || h.defLen;
-    const staff = localStorage.getItem(LS_STAFF) || 'Unknown';
+    const staff = safeLsGet(LS_STAFF, 'Unknown');
     const exists = staging.some(s =>
       s.article.toLowerCase() === h.article.toLowerCase() &&
       s.lotNo.toLowerCase() === h.lotNo.toLowerCase() &&
@@ -1434,11 +1603,11 @@
     list.innerHTML = staging.map((item, idx) => `
       <div class="roll-item">
         <div class="roll-info">
-          <strong>Roll ${item.rollNo}</strong> • ${item.article} <span class="badge badge-draf">Draf</span>
-          <span class="meta">Lot: ${item.lotNo} | ${item.itemMaster || '-'}</span>
+          <strong>Roll ${escapeHtml(item.rollNo)}</strong> • ${escapeHtml(item.article)} <span class="badge badge-draf">Draf</span>
+          <span class="meta">Lot: ${escapeHtml(item.lotNo)} | ${escapeHtml(item.itemMaster || '-')}</span>
         </div>
         <input type="number" class="roll-len-input" inputmode="decimal"
-          value="${item.length}"
+          value="${escapeHtml(item.length)}"
           onchange="updateRollLength(${idx}, this.value)" placeholder="Len" />
         <button class="del-btn" onclick="removeStaging(${idx})">✕</button>
       </div>
@@ -1473,12 +1642,15 @@
     setSyncButtonState(true);
 
     try {
-      const res = await fetch(url);
+      const res = await fetch(buildGetUrl({ action: 'init' }));
       const data = await res.json();
       if (data.status === 'ok') {
         masterData = data.master || [];
         activeLots = data.activeLots || [];
-        localStorage.setItem(LS_MASTER, JSON.stringify(masterData));
+        lotRollsCache = {}; // Kosongkan cache rolls lama supaya data sentiasa segar
+        archiveHistoryLoaded = false;
+
+        await storeSet(LS_MASTER, masterData);
         updateMasterCounters();
         renderMasterList();
         renderActiveLotChips();
@@ -1499,7 +1671,7 @@
           document.getElementById('statReady').textContent = data.stats.readyToArchiveCount || 0;
           document.getElementById('navLotCount').textContent = data.stats.activeLotsCount || 0;
         }
-        showToast('Data Sheet, Master & Lot Aktif dikemas kini.');
+        showToast('Data Sheet, Master & Lot Aktif dikemas kini (V4.0).');
       } else {
         showToast('Gagal sync: ' + (data.message || 'Ralat pelayan'));
       }
@@ -1511,11 +1683,66 @@
     }
   }
 
-  function setLotFilter(flt) {
+  /* ==================== LAZY-LOAD ROLLS & SEJARAH ARKIB ==================== */
+  async function fetchLotRolls(lotKey) {
+    if (lotRollsCache[lotKey]) return lotRollsCache[lotKey];
+    if (!navigator.onLine) {
+      showToast('Perlukan sambungan internet untuk memuat turun senarai roll.');
+      return null;
+    }
+    try {
+      const res = await fetch(buildGetUrl({ action: 'getLotRolls', lotKey: lotKey }));
+      const data = await res.json();
+      if (data.status === 'ok') {
+        lotRollsCache[lotKey] = data.rolls || [];
+        return lotRollsCache[lotKey];
+      }
+      showToast('Gagal muat turun rolls: ' + (data.message || 'Ralat'));
+      return null;
+    } catch (e) {
+      showToast('Ralat sambungan semasa memuat turun rolls.');
+      return null;
+    }
+  }
+
+  async function fetchArchiveHistory(force = false) {
+    if (archiveHistoryLoaded && !force) return;
+    if (!navigator.onLine) {
+      showToast('Offline: Tidak dapat memuat turun sejarah arkib.');
+      return;
+    }
+    const container = document.getElementById('lotMonitorList');
+    container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted); font-size:0.85rem;">⏳ Memuat turun Sejarah Arkib...</div>';
+    try {
+      const res = await fetch(buildGetUrl({ action: 'getArchiveSummary', limit: 150 }));
+      const data = await res.json();
+      if (data.status === 'ok') {
+        archiveHistory = data.archives || [];
+        archiveHistoryLoaded = true;
+      } else {
+        showToast('Gagal muat turun arkib: ' + (data.message || 'Ralat'));
+      }
+    } catch (e) {
+      showToast('Ralat sambungan semasa memuat turun sejarah arkib.');
+    }
+  }
+
+  async function setLotFilter(flt) {
     lotFilter = flt;
+    monitorLimit = 30;
     document.getElementById('fltAll').classList.toggle('active', flt === 'all');
     document.getElementById('fltReady').classList.toggle('active', flt === 'ready');
     document.getElementById('fltSheet').classList.toggle('active', flt === 'sheet');
+    document.getElementById('fltHistory').classList.toggle('active', flt === 'history');
+
+    if (flt === 'history') {
+      await fetchArchiveHistory(false);
+    }
+    renderMonitorLots();
+  }
+
+  function loadMoreMonitor() {
+    monitorLimit += 30;
     renderMonitorLots();
   }
 
@@ -1523,7 +1750,49 @@
     const container = document.getElementById('lotMonitorList');
     const q = (document.getElementById('searchLot').value || '').trim().toLowerCase();
 
-    let filtered = activeLots.filter(lot => {
+    if (lotFilter === 'history') {
+      const filteredArc = archiveHistory.filter(a =>
+        !q ||
+        a.article.toLowerCase().includes(q) ||
+        a.lotNo.toLowerCase().includes(q) ||
+        (a.itemMaster || '').toLowerCase().includes(q) ||
+        (a.tabName || '').toLowerCase().includes(q)
+      );
+
+      if (filteredArc.length === 0) {
+        container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted); font-size:0.85rem;">Tiada rekod Sejarah Arkib ditemui.</div>';
+        return;
+      }
+
+      const visibleArc = filteredArc.slice(0, monitorLimit);
+      let html = visibleArc.map(a => `
+        <div class="lot-card complete">
+          <div class="lot-header">
+            <div>
+              <div class="lot-title">${escapeHtml(a.article)} — Lot ${escapeHtml(a.lotNo)}</div>
+              <div class="lot-sub">${escapeHtml(a.itemMaster || '-')} • Dicatat: ${escapeHtml(a.tarikhDicatat)}</div>
+            </div>
+            <span class="badge badge-excel">📦 Diarkib</span>
+          </div>
+          <div class="lot-progress">
+            <span><strong>${a.rollCount} rolls</strong> (${escapeHtml(a.rollRange)}) • <strong>${a.totalLength} m</strong></span>
+            <span style="color:var(--muted);">${escapeHtml(a.staff)}</span>
+          </div>
+          <div style="font-size:0.72rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>📁 ${escapeHtml(a.fileName)} → ${escapeHtml(a.tabName)}</span>
+            <span>🕒 ${escapeHtml(a.tarikhArkib)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      if (filteredArc.length > visibleArc.length) {
+        html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreMonitor()">+ Muat Lagi (${filteredArc.length - visibleArc.length} baki)</button>`;
+      }
+      container.innerHTML = html;
+      return;
+    }
+
+    const filtered = activeLots.filter(lot => {
       if (lotFilter === 'ready' && !lot.isComplete) return false;
       if (lotFilter === 'sheet' && lot.isComplete) return false;
       if (q) {
@@ -1539,17 +1808,11 @@
       return;
     }
 
-    container.innerHTML = filtered.map((lot, idx) => {
+    const visible = filtered.slice(0, monitorLimit);
+    let html = visible.map((lot, idx) => {
       const badgeHtml = lot.isComplete
         ? `<span class="badge badge-excel">✓ Excel (Sempurna)</span>`
         : `<span class="badge badge-sheet">Sheet (${lot.excelCount}/${lot.totalRolls} Excel)</span>`;
-
-      const rollsHtml = lot.rolls.map(r => `
-        <div class="lot-roll-row">
-          <span><strong>Roll ${r.rollNo}</strong> • ${r.length}m <span style="color:var(--muted);">(${r.staff})</span></span>
-          <span class="badge ${r.status === 'Excel' ? 'badge-excel' : 'badge-sheet'}">${r.status}</span>
-        </div>
-      `).join('');
 
       const archiveBtn = lot.isComplete
         ? `<button class="btn btn-success btn-sm" style="flex:1;" onclick="archiveLot('${escapeJs(lot.article)}', '${escapeJs(lot.lotNo)}', this)">📦 Pindah ke Arkib</button>`
@@ -1559,11 +1822,11 @@
         <div class="lot-card ${lot.isComplete ? 'complete' : ''}">
           <div class="lot-header">
             <div>
-              <div class="lot-title">${lot.article} — Lot ${lot.lotNo}</div>
-              <div class="lot-sub">${lot.itemMaster || '-'} • Tarikh: ${lot.tarikh}</div>
+              <div class="lot-title">${escapeHtml(lot.article)} — Lot ${escapeHtml(lot.lotNo)}</div>
+              <div class="lot-sub">${escapeHtml(lot.itemMaster || '-')} • Tarikh: ${escapeHtml(lot.tarikh)}</div>
             </div>
             <div class="lot-hdr-right">
-              <button class="print-chip" onclick="printLotA4('${escapeJs(lot.lotKey)}')" title="Cetak Laporan A4 Landscape">🖨️ A4</button>
+              <button class="print-chip" onclick="printLotA4('${escapeJs(lot.lotKey)}', this)" title="Cetak Laporan A4 Landscape">🖨️ A4</button>
               ${badgeHtml}
             </div>
           </div>
@@ -1575,32 +1838,58 @@
 
           <div class="lot-actions">
             <button class="btn btn-primary btn-sm" onclick="selectActiveLot('${escapeJs(lot.lotKey)}', true)">➕ Tambah Roll</button>
-            <button class="btn btn-ghost btn-sm" onclick="toggleLotRolls(${idx})">👁️ Rolls</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleLotRolls(${idx}, '${escapeJs(lot.lotKey)}')">👁️ Rolls</button>
             ${archiveBtn}
           </div>
 
-          <div class="lot-rolls-box" id="lotRolls_${idx}">
-            ${rollsHtml}
-          </div>
+          <div class="lot-rolls-box" id="lotRolls_${idx}"></div>
         </div>
       `;
     }).join('');
+
+    if (filtered.length > visible.length) {
+      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreMonitor()">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
+    }
+    container.innerHTML = html;
+  }
+
+  async function toggleLotRolls(idx, lotKey) {
+    const el = document.getElementById('lotRolls_' + idx);
+    if (!el) return;
+    if (el.style.display === 'block') {
+      el.style.display = 'none';
+      return;
+    }
+
+    el.style.display = 'block';
+    el.innerHTML = '<div style="text-align:center; color:var(--muted); padding:10px; font-size:0.78rem;">⏳ Memuat turun senarai roll...</div>';
+
+    const rolls = await fetchLotRolls(lotKey);
+    if (!rolls) {
+      el.innerHTML = '<div style="text-align:center; color:var(--danger); padding:10px; font-size:0.78rem;">Gagal memuat turun rolls.</div>';
+      return;
+    }
+    if (rolls.length === 0) {
+      el.innerHTML = '<div style="text-align:center; color:var(--muted); padding:10px; font-size:0.78rem;">Tiada roll ditemui.</div>';
+      return;
+    }
+
+    el.innerHTML = rolls.map(r => `
+      <div class="lot-roll-row">
+        <span><strong>Roll ${escapeHtml(r.rollNo)}</strong> • ${escapeHtml(r.length)}m <span style="color:var(--muted);">(${escapeHtml(r.staff)})</span></span>
+        <span class="badge ${r.status === 'Excel' ? 'badge-excel' : 'badge-sheet'}">${escapeHtml(r.status)}</span>
+      </div>
+    `).join('');
   }
 
   // ==================== CETAK A4 LANDSCAPE (25 KIRI / 25 KANAN) ====================
   function formatRollListCompact(rollNums) {
     if (!rollNums || rollNums.length === 0) return '-';
     const sorted = [...rollNums].sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
-    // 10 roll atau kurang: papar senarai penuh (cth: 001, 002, 003, 004, 005, 006)
-    if (sorted.length <= 10) {
-      return sorted.join(', ');
-    }
-    // Lebih daripada 10 roll: ringkaskan automatik mengikut julat (cth: 007-018)
-    const ranges = [];
-    let start = sorted[0];
-    let prev = sorted[0];
-    let prevNum = parseInt(sorted[0], 10);
+    if (sorted.length <= 10) return sorted.join(', ');
 
+    const ranges = [];
+    let start = sorted[0], prev = sorted[0], prevNum = parseInt(sorted[0], 10);
     for (let i = 1; i < sorted.length; i++) {
       const cur = sorted[i];
       const curNum = parseInt(cur, 10);
@@ -1618,25 +1907,31 @@
     return ranges.join(', ');
   }
 
-  function printLotA4(lotKey) {
+  async function printLotA4(lotKey, btnEl) {
     const lot = activeLots.find(l => l.lotKey === lotKey);
     if (!lot) return showToast('Data Lot tidak dijumpai.');
 
-    const rolls = [...(lot.rolls || [])].sort((a, b) => (parseInt(a.rollNo, 10) || 0) - (parseInt(b.rollNo, 10) || 0));
+    const origText = btnEl ? btnEl.textContent : '';
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳...'; }
+
+    const fetchedRolls = await fetchLotRolls(lotKey);
+
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+    if (!fetchedRolls) return;
+
+    const rolls = [...fetchedRolls].sort((a, b) => (parseInt(a.rollNo, 10) || 0) - (parseInt(b.rollNo, 10) || 0));
     const totalRolls = rolls.length;
     const totalLen = Math.round(rolls.reduce((s, r) => s + (parseFloat(r.length) || 0), 0) * 100) / 100;
 
-    // Kira jumlah roll mengikut tarikh dicatat
     const dateCounts = {};
     rolls.forEach(r => {
       const d = r.tarikh || lot.tarikh || '-';
       dateCounts[d] = (dateCounts[d] || 0) + 1;
     });
     const dateSummaryHtml = Object.entries(dateCounts)
-      .map(([d, c]) => `<span class="date-pill">📅 ${d}: <strong>${c} roll</strong></span>`)
+      .map(([d, c]) => `<span class="date-pill">📅 ${escapeHtml(d)}: <strong>${c} roll</strong></span>`)
       .join(' ');
 
-    // Kumpulkan roll ke dalam 1 baris mengikut Tarikh + Length + Staf + Status
     const groupedMap = new Map();
     rolls.forEach(r => {
       const tarikh = r.tarikh || lot.tarikh || '-';
@@ -1645,14 +1940,7 @@
       const status = r.status || 'Sheet';
       const key = `${tarikh}|${unitLen}|${staff}|${status}`;
       if (!groupedMap.has(key)) {
-        groupedMap.set(key, {
-          tarikh,
-          unitLen,
-          staff,
-          status,
-          rollNums: [],
-          totalGroupLen: 0
-        });
+        groupedMap.set(key, { tarikh, unitLen, staff, status, rollNums: [], totalGroupLen: 0 });
       }
       const grp = groupedMap.get(key);
       grp.rollNums.push(r.rollNo);
@@ -1664,8 +1952,8 @@
       rollDisplay: formatRollListCompact(g.rollNums),
       rollCount: g.rollNums.length,
       lenDisplay: g.rollNums.length > 1
-        ? `${Math.round(g.totalGroupLen * 100) / 100} <span class="len-sub">(${g.unitLen}×${g.rollNums.length})</span>`
-        : `${g.unitLen}`,
+        ? `${Math.round(g.totalGroupLen * 100) / 100} <span class="len-sub">(${escapeHtml(g.unitLen)}×${g.rollNums.length})</span>`
+        : `${escapeHtml(g.unitLen)}`,
       staff: g.staff,
       status: g.status
     }));
@@ -1674,9 +1962,8 @@
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
-    const staffName = localStorage.getItem(LS_STAFF) || '-';
+    const staffName = safeLsGet(LS_STAFF, '-');
 
-    // Bahagi 2 saiz A4 Landscape: 25 baris kiri + 25 baris kanan = 50 baris per halaman
     const perHalf = 25;
     const perPage = perHalf * 2;
     const totalPages = Math.max(1, Math.ceil(groupedRows.length / perPage));
@@ -1691,11 +1978,11 @@
           rowsHtml += `
             <tr>
               <td class="c-no">${idx + 1}</td>
-              <td class="c-date">${g.tarikh}</td>
-              <td class="c-roll"><strong>${g.rollDisplay}</strong></td>
+              <td class="c-date">${escapeHtml(g.tarikh)}</td>
+              <td class="c-roll"><strong>${escapeHtml(g.rollDisplay)}</strong></td>
               <td class="c-len">${g.lenDisplay}</td>
-              <td class="c-staff">${g.staff}</td>
-              <td class="c-st"><span class="${stClass}">${g.status}</span></td>
+              <td class="c-staff">${escapeHtml(g.staff)}</td>
+              <td class="c-st"><span class="${stClass}">${escapeHtml(g.status)}</span></td>
             </tr>`;
         } else {
           rowsHtml += `
@@ -1719,8 +2006,8 @@
             <div class="rpt-title-row">
               <div>
                 <div class="rpt-org">SHAH ALAM LOGISTICS — REKOD ROLL LOT</div>
-                <div class="rpt-main-title">${lot.article} &nbsp;|&nbsp; LOT: ${lot.lotNo}</div>
-                <div class="rpt-item-master">Item Master: <strong>${lot.itemMaster || '-'}</strong></div>
+                <div class="rpt-main-title">${escapeHtml(lot.article)} &nbsp;|&nbsp; LOT: ${escapeHtml(lot.lotNo)}</div>
+                <div class="rpt-item-master">Item Master: <strong>${escapeHtml(lot.itemMaster || '-')}</strong></div>
               </div>
               <div class="rpt-right-meta">
                 <div class="rpt-badge ${lot.isComplete ? 'b-ok' : 'b-pending'}">
@@ -1733,7 +2020,7 @@
             <div class="rpt-summary-bar">
               <div><strong>Jumlah Roll:</strong> ${totalRolls} rolls</div>
               <div><strong>Jumlah Panjang:</strong> ${totalLen} m</div>
-              <div class="date-pills-wrap"><strong>Tarikh & Roll:</strong> ${dateSummaryHtml}</div>
+              <div class="date-pills-wrap"><strong>Tarikh &amp; Roll:</strong> ${dateSummaryHtml}</div>
             </div>
           </div>
 
@@ -1771,14 +2058,14 @@
             <div class="sig-block">
               <div class="sig-label">Disediakan oleh:</div>
               <div class="sig-space"></div>
-              <div class="sig-line">Tandatangan &amp; Nama (${staffName}) &nbsp;|&nbsp; Tarikh: ____________</div>
+              <div class="sig-line">Tandatangan &amp; Nama (${escapeHtml(staffName)}) &nbsp;|&nbsp; Tarikh: ____________</div>
             </div>
             <div class="sig-block">
               <div class="sig-label">Disemak / Disahkan oleh:</div>
               <div class="sig-space"></div>
               <div class="sig-line">Tandatangan &amp; Nama &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;|&nbsp; Tarikh: ____________</div>
             </div>
-            <div class="print-meta">Dicetak: ${nowStr}</div>
+            <div class="print-meta">Dicetak: ${escapeHtml(nowStr)}</div>
           </div>
         </div>
       `;
@@ -1788,137 +2075,44 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
-  <title>Print Lot ${lot.lotNo} (${lot.article})</title>
+  <title>Print Lot ${escapeHtml(lot.lotNo)} (${escapeHtml(lot.article)})</title>
   <style>
     @page { size: A4 landscape; margin: 7mm; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      color: #0f172a;
-      background: #e2e8f0;
-    }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #e2e8f0; }
     .no-print {
-      position: sticky;
-      top: 0;
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      z-index: 10;
+      position: sticky; top: 0; background: #0f172a; color: #fff;
+      padding: 10px 16px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; z-index: 10;
     }
-    .no-print button {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 13px;
-    }
+    .no-print button { padding: 8px 16px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
     .btn-prt { background: #22c55e; color: #052e16; }
     .btn-cls { background: #334155; color: #fff; }
-
     .a4-page {
-      width: 283mm;
-      min-height: 196mm;
-      margin: 10px auto;
-      background: #fff;
-      padding: 5mm 6mm;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.18);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      page-break-after: always;
+      width: 283mm; min-height: 196mm; margin: 10px auto; background: #fff;
+      padding: 5mm 6mm; box-shadow: 0 4px 18px rgba(0,0,0,0.18);
+      display: flex; flex-direction: column; justify-content: space-between; page-break-after: always;
     }
     .a4-page:last-child { page-break-after: auto; }
-
-    .rpt-header {
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 4px;
-      margin-bottom: 5px;
-    }
-    .rpt-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .rpt-org {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      color: #475569;
-    }
-    .rpt-main-title {
-      font-size: 15px;
-      font-weight: 900;
-      color: #0f172a;
-      margin: 1px 0;
-    }
+    .rpt-header { border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 5px; }
+    .rpt-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .rpt-org { font-size: 9px; font-weight: 700; letter-spacing: 0.8px; color: #475569; }
+    .rpt-main-title { font-size: 15px; font-weight: 900; color: #0f172a; margin: 1px 0; }
     .rpt-item-master { font-size: 10.5px; color: #1e293b; }
     .rpt-right-meta { text-align: right; }
-    .rpt-badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-size: 9.5px;
-      font-weight: 800;
-    }
+    .rpt-badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 9.5px; font-weight: 800; }
     .b-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .b-pending { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
     .rpt-page-num { font-size: 9.5px; color: #475569; margin-top: 2px; }
-
     .rpt-summary-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      margin-top: 4px;
-      padding: 3.5px 8px;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 10px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 4px;
+      padding: 3.5px 8px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 10px;
     }
-    .date-pill {
-      display: inline-block;
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      padding: 1px 6px;
-      border-radius: 4px;
-      margin-right: 4px;
-    }
-
-    .split-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6mm;
-      flex: 1;
-      align-items: start;
-    }
-    .roll-tbl {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 8.8px;
-    }
-    .roll-tbl th {
-      background: #0f172a;
-      color: #fff;
-      padding: 3px 4px;
-      text-align: center;
-      border: 1px solid #334155;
-      font-size: 8.5px;
-    }
-    .roll-tbl td {
-      border: 1px solid #cbd5e1;
-      padding: 1.8px 4px;
-      height: 5.0mm;
-      text-align: center;
-      line-height: 1.15;
-    }
+    .date-pill { display: inline-block; background: #fff; border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
+    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; flex: 1; align-items: start; }
+    .roll-tbl { width: 100%; border-collapse: collapse; font-size: 8.8px; }
+    .roll-tbl th { background: #0f172a; color: #fff; padding: 3px 4px; text-align: center; border: 1px solid #334155; font-size: 8.5px; }
+    .roll-tbl td { border: 1px solid #cbd5e1; padding: 1.8px 4px; height: 5.0mm; text-align: center; line-height: 1.15; }
     .roll-tbl tr:nth-child(even) td { background: #f8fafc; }
     .roll-tbl tr.empty-row td { color: #94a3b8; }
     .c-roll { text-align: left !important; word-break: break-word; }
@@ -1926,61 +2120,26 @@
     .len-sub { font-size: 7.5px; color: #475569; }
     .st-excel { color: #15803d; font-weight: 800; }
     .st-sheet { color: #0369a1; font-weight: 700; }
-
-    /* Ruang Tandatangan yang Luas & Selesa */
     .rpt-footer {
-      margin-top: 8px;
-      padding-top: 6px;
-      border-top: 1.5px solid #64748b;
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 14mm;
-      align-items: end;
-      font-size: 9.5px;
-      color: #1e293b;
+      margin-top: 8px; padding-top: 6px; border-top: 1.5px solid #64748b;
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 14mm; align-items: end;
+      font-size: 9.5px; color: #1e293b;
     }
-    .sig-block {
-      display: flex;
-      flex-direction: column;
-    }
-    .sig-label {
-      font-weight: 700;
-      font-size: 9.5px;
-      color: #0f172a;
-    }
-    .sig-space {
-      height: 15mm;
-      border-bottom: 1px solid #334155;
-      margin-bottom: 3px;
-    }
-    .sig-line {
-      font-size: 8.5px;
-      color: #475569;
-    }
-    .print-meta {
-      font-size: 8.5px;
-      color: #64748b;
-      text-align: right;
-      white-space: nowrap;
-      padding-bottom: 2px;
-    }
-
+    .sig-block { display: flex; flex-direction: column; }
+    .sig-label { font-weight: 700; font-size: 9.5px; color: #0f172a; }
+    .sig-space { height: 15mm; border-bottom: 1px solid #334155; margin-bottom: 3px; }
+    .sig-line { font-size: 8.5px; color: #475569; }
+    .print-meta { font-size: 8.5px; color: #64748b; text-align: right; white-space: nowrap; padding-bottom: 2px; }
     @media print {
       body { background: #fff; }
       .no-print { display: none !important; }
-      .a4-page {
-        margin: 0;
-        box-shadow: none;
-        width: 100%;
-        min-height: auto;
-        padding: 0;
-      }
+      .a4-page { margin: 0; box-shadow: none; width: 100%; min-height: auto; padding: 0; }
     }
   </style>
 </head>
 <body>
   <div class="no-print">
-    <div><strong>Pratonton Cetak A4 Landscape</strong> — ${lot.article} (Lot ${lot.lotNo}) • ${totalRolls} rolls</div>
+    <div><strong>Pratonton Cetak A4 Landscape</strong> — ${escapeHtml(lot.article)} (Lot ${escapeHtml(lot.lotNo)}) • ${totalRolls} rolls</div>
     <div style="display:flex; gap:8px;">
       <button class="btn-prt" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
       <button class="btn-cls" onclick="window.close()">Tutup</button>
@@ -1999,33 +2158,27 @@
     win.document.close();
   }
 
-  function escapeJs(str) {
-    return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-  }
-
-  function toggleLotRolls(idx) {
-    const el = document.getElementById('lotRolls_' + idx);
-    if (!el) return;
-    el.style.display = (el.style.display === 'block') ? 'none' : 'block';
-  }
-
   async function archiveLot(article, lotNo, btnEl) {
-    if (!confirm(`Pindahkan semua roll bagi ${article} (Lot ${lotNo}) ke Arkib dan hantar notifikasi Telegram & Email?`)) return;
+    if (!confirm(`Pindahkan semua roll bagi ${article} (Lot ${lotNo}) ke Fail Arkib Tahunan dan hantar notifikasi Telegram & Email?`)) return;
     const url = getGasUrl();
     if (!url || !navigator.onLine) return showToast('Perlukan sambungan internet untuk mengarkib.');
 
-    const staff = localStorage.getItem(LS_STAFF) || 'Unknown';
+    const staff = safeLsGet(LS_STAFF, 'Unknown');
     btnEl.disabled = true;
     btnEl.textContent = 'Mengarkib...';
 
     try {
       const res = await fetch(url, {
         method: 'POST',
-        body: JSON.stringify({ action: 'archiveLot', article, lotNo, staff })
+        body: JSON.stringify({ action: 'archiveLot', token: getApiToken(), article, lotNo, staff })
       });
       const result = await res.json();
       if (result.status === 'ok') {
-        showToast(`✅ Lot ${lotNo} (${result.archivedCount} rolls) berjaya diarkib & notifikasi dihantar!`, 5000);
+        let extra = '';
+        if (result.notifStatus && result.notifStatus.telegram && result.notifStatus.telegram.startsWith('failed')) {
+          extra = ' (Amaran Telegram gagal)';
+        }
+        showToast(`✅ Lot ${lotNo} (${result.archivedCount} rolls) diarkib ke ${result.archiveTab}!${extra}`, 5000);
         syncAll();
       } else {
         showToast('Gagal arkib: ' + (result.message || 'Ralat'), 4500);
@@ -2039,16 +2192,8 @@
     }
   }
 
-  function getQueue() {
-    try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch (e) { return []; }
-  }
-  function saveQueue(q) {
-    localStorage.setItem(LS_QUEUE, JSON.stringify(q));
-    updateQueueCounter();
-  }
   function updateQueueCounter() {
-    const q = getQueue();
-    document.getElementById('statQueue').textContent = q.reduce((sum, b) => sum + b.length, 0);
+    document.getElementById('statQueue').textContent = offlineQueue.reduce((sum, b) => sum + b.length, 0);
   }
 
   async function submitBatch() {
@@ -2063,18 +2208,17 @@
     const payloadItems = [...staging];
 
     if (!navigator.onLine) {
-      const q = getQueue();
-      q.push(payloadItems);
-      saveQueue(q);
+      offlineQueue.push(payloadItems);
+      saveQueueLocal();
       staging = []; saveDraftLocal(); renderStaging();
       btn.disabled = false;
-      return showToast('Offline: Disimpan dalam Draf Offline.');
+      return showToast('Offline: Disimpan dalam Draf Offline (IndexedDB).');
     }
 
     try {
       const res = await fetch(url, {
         method: 'POST',
-        body: JSON.stringify({ action: 'saveBatch', items: payloadItems })
+        body: JSON.stringify({ action: 'saveBatch', token: getApiToken(), items: payloadItems })
       });
       const result = await res.json();
 
@@ -2090,13 +2234,20 @@
         }
         showToast(msg, 5000);
         syncAll();
+      } else if (result.code === 'BUSY') {
+        // Pelayan sedang sibuk (ScriptLock penuh) -> simpan ke queue untuk cuba semula automatik
+        offlineQueue.push(payloadItems);
+        saveQueueLocal();
+        staging = []; saveDraftLocal(); renderStaging();
+        showToast('Pelayan sibuk seketika. Disimpan ke Draf Offline untuk penghantaran semula.', 4500);
       } else {
-        throw new Error(result.message || 'Ralat pelayan');
+        // Ralat logik / PIN salah -> kekalkan dalam staging supaya pengguna boleh betulkan!
+        showToast('Ditolak pelayan: ' + (result.message || 'Sila semak Tetapan / data anda.'), 5000);
       }
     } catch (err) {
-      const q = getQueue();
-      q.push(payloadItems);
-      saveQueue(q);
+      // Ralat rangkaian sebenar -> simpan dalam Draf Offline
+      offlineQueue.push(payloadItems);
+      saveQueueLocal();
       staging = []; saveDraftLocal(); renderStaging();
       showToast('Sambungan terganggu. Disimpan dalam Draf Offline.', 4000);
     } finally {
@@ -2105,31 +2256,48 @@
     }
   }
 
-  async function syncPendingQueue() {
+  async function syncPendingQueue(manualTrigger = false) {
     const url = getGasUrl();
-    const q = getQueue();
-    if (!url || !navigator.onLine || q.length === 0) return;
+    if (!url || !navigator.onLine || offlineQueue.length === 0 || isSyncingQueue) {
+      if (manualTrigger && offlineQueue.length === 0) showToast('Tiada Draf Offline menunggu penghantaran.');
+      return;
+    }
 
+    isSyncingQueue = true;
     showToast('Menghantar Draf Offline ke Sheet...');
     const remaining = [];
     let totalSent = 0;
 
-    for (const batch of q) {
+    for (const batch of offlineQueue) {
       try {
         const res = await fetch(url, {
           method: 'POST',
-          body: JSON.stringify({ action: 'saveBatch', items: batch })
+          body: JSON.stringify({ action: 'saveBatch', token: getApiToken(), items: batch })
         });
         const result = await res.json();
-        if (result.status === 'ok') totalSent += result.insertedCount;
-        else remaining.push(batch);
-      } catch (e) { remaining.push(batch); }
+        if (result.status === 'ok') {
+          totalSent += result.insertedCount;
+        } else if (result.code === 'UNAUTHORIZED') {
+          remaining.push(batch);
+          showToast('PIN / Token tidak sah. Sila kemas kini dalam Tetapan.');
+          break;
+        } else {
+          remaining.push(batch);
+        }
+      } catch (e) {
+        remaining.push(batch);
+      }
     }
 
-    saveQueue(remaining);
+    offlineQueue = remaining;
+    saveQueueLocal();
+    isSyncingQueue = false;
+
     if (totalSent > 0) {
-      showToast(`Draf Offline selesai: ${totalSent} roll dipindah ke Sheet.`);
+      showToast(`✅ Draf Offline selesai: ${totalSent} roll dipindah ke Sheet.`);
       syncAll();
+    } else if (manualTrigger && remaining.length > 0) {
+      showToast('Sebahagian Draf Offline belum dapat dihantar. Cuba lagi sebentar.');
     }
   }
 </script>
