@@ -60,13 +60,8 @@
       color: var(--primary);
       pointer-events: none;
     }
-    .sync-icon {
-      display: inline-block;
-      line-height: 1;
-    }
-    .icon-btn.syncing .sync-icon {
-      animation: spinSync 0.8s linear infinite;
-    }
+    .sync-icon { display: inline-block; line-height: 1; }
+    .icon-btn.syncing .sync-icon { animation: spinSync 0.8s linear infinite; }
     @keyframes spinSync {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
@@ -169,16 +164,8 @@
       align-items: flex-start;
       gap: 8px;
     }
-    .batch-sum-title {
-      font-size: 0.98rem;
-      font-weight: 800;
-      color: #fff;
-    }
-    .batch-sum-sub {
-      font-size: 0.76rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .batch-sum-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .batch-sum-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
     .batch-sum-meta {
       display: flex;
       flex-wrap: wrap;
@@ -338,11 +325,7 @@
       align-items: center;
       gap: 8px;
     }
-    .master-actions {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .master-actions { display: flex; gap: 6px; margin-top: 8px; }
     .roll-info { font-size: 0.84rem; }
     .roll-info strong { color: var(--primary); font-size: 0.94rem; }
     .roll-info span.meta { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
@@ -385,6 +368,27 @@
       align-items: flex-start;
       gap: 8px;
     }
+    .lot-hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .print-chip {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #38bdf8;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .print-chip:hover { background: rgba(56, 189, 248, 0.28); }
     .lot-title { font-size: 1rem; font-weight: 800; color: var(--text); }
     .lot-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
     .lot-progress {
@@ -397,11 +401,7 @@
       align-items: center;
       font-size: 0.8rem;
     }
-    .lot-actions {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .lot-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .lot-rolls-box {
       display: none;
       margin-top: 10px;
@@ -419,7 +419,7 @@
       border-bottom: 1px solid rgba(51, 65, 85, 0.5);
     }
 
-    /* V3.1 Lot Switcher Bar (Butang Tengah Penuh) */
+    /* V3.1 Lot Switcher Bar */
     .lot-switcher-bar {
       position: fixed;
       bottom: 62px;
@@ -477,12 +477,7 @@
       gap: 8px;
       margin-bottom: 12px;
     }
-    .lot-modal-hdr h2 {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--text);
-    }
+    .lot-modal-hdr h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); }
     .lot-modal-list {
       overflow-y: auto;
       display: flex;
@@ -523,16 +518,8 @@
       padding: 2px 8px;
       border-radius: 6px;
     }
-    .lot-pick-meta {
-      font-size: 0.76rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .lot-pick-action {
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--primary);
-    }
+    .lot-pick-meta { font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .lot-pick-action { font-size: 0.74rem; font-weight: 700; color: var(--primary); }
     .lot-pick-action.is-active { color: var(--success); }
     .lot-pick-no {
       font-size: 1.35rem;
@@ -639,20 +626,17 @@
 
   <!-- ==================== TAB 1: INPUT ROLL (DRAF) ==================== -->
   <div id="viewInput">
-    <!-- 1. Pilih Lot Aktif / Lot Baharu -->
     <div class="card">
       <div class="card-title">
         <span>1. Pilih Lot Aktif / Baharu</span>
         <span id="masterCount" style="font-size:0.72rem; color:var(--muted);">0 Artikel</span>
       </div>
 
-      <!-- Butang Pantas Tukar Lot / Lot Baharu -->
       <div class="row-2" style="margin-bottom:10px;">
         <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="openLotSwitcherModal()">🔍 Tukar Lot Aktif (<span id="btnActiveLotCount">0</span>)</button>
         <button class="btn btn-warning btn-sm" style="width:100%;" onclick="startNewLotMode()">+ Lot Baharu</button>
       </div>
 
-      <!-- Ringkasan Padat (Apabila Lot Aktif Dipilih) -->
       <div id="batchSummaryBox" class="batch-summary">
         <div class="batch-sum-top">
           <div>
@@ -668,7 +652,6 @@
         </div>
       </div>
 
-      <!-- Borang Penuh (Untuk Lot Baharu atau bila tekan Ubah) -->
       <div id="batchFormBox">
         <div class="row-2">
           <div>
@@ -698,7 +681,6 @@
       </div>
     </div>
 
-    <!-- 2. Masukkan Roll No -->
     <div class="card">
       <div class="card-title">2. Masukkan Roll No (Format 001)</div>
       <div class="tabs">
@@ -738,7 +720,6 @@
       </div>
     </div>
 
-    <!-- 3. Senarai Draf -->
     <div class="card">
       <div class="card-title">
         <span>3. Senarai Draf (<span id="stagingCount">0</span> Rolls)</span>
@@ -812,7 +793,7 @@
   </div>
 </div>
 
-<!-- Sticky Lot Switcher Bar (Lot Aktif sahaja) -->
+<!-- Sticky Lot Switcher Bar -->
 <div class="lot-switcher-bar" id="lotSwitcherBar">
   <div class="lot-switcher-inner">
     <button class="sw-center is-new" id="btnCenterLot" onclick="openLotSwitcherModal()">Lot Aktif ▲</button>
@@ -959,7 +940,6 @@
     syncAll();
   }
 
-  // ==================== SMART LENGTH EXTRACTOR ====================
   function extractLengthSmart(text) {
     if (!text) return '';
     const s = String(text).trim();
@@ -976,7 +956,6 @@
     document.getElementById('mstListCount').textContent = masterData.length + ' Artikel';
   }
 
-  // ==================== V3.1: BAR LOT AKTIF & MODAL TUKAR LOT ====================
   function renderActiveLotChips() {
     const cntEl = document.getElementById('btnActiveLotCount');
     if (cntEl) cntEl.textContent = activeLots.length;
@@ -1138,7 +1117,6 @@
     if (selectedLotKey !== null) updateSummaryBox();
   }
 
-  // ==================== SMART ARTICLE DROPDOWN (TAB INPUT) ====================
   function showArticleDropdown() {
     renderArticleDropdown(document.getElementById('inpArticle').value.trim());
   }
@@ -1247,7 +1225,6 @@
     }
   }
 
-  // ==================== MASTER TAB ====================
   function onMasterFormItemInput() {
     const text = document.getElementById('mstItemMaster').value.trim();
     const autoLen = extractLengthSmart(text);
@@ -1364,7 +1341,6 @@
     }
   }
 
-  // ==================== INPUT ROLLS (DRAF) ====================
   function switchInputMode(mode) {
     document.getElementById('tabRange').classList.toggle('active', mode === 'range');
     document.getElementById('tabSingle').classList.toggle('active', mode === 'single');
@@ -1478,7 +1454,6 @@
     }
   }
 
-  // ==================== SYNC & MONITOR LOT ====================
   function setSyncButtonState(syncing) {
     const btn = document.getElementById('btnSync');
     if (!btn) return;
@@ -1587,7 +1562,10 @@
               <div class="lot-title">${lot.article} — Lot ${lot.lotNo}</div>
               <div class="lot-sub">${lot.itemMaster || '-'} • Tarikh: ${lot.tarikh}</div>
             </div>
-            ${badgeHtml}
+            <div class="lot-hdr-right">
+              <button class="print-chip" onclick="printLotA4('${escapeJs(lot.lotKey)}')" title="Cetak Laporan A4 Landscape">🖨️ A4</button>
+              ${badgeHtml}
+            </div>
           </div>
 
           <div class="lot-progress">
@@ -1607,6 +1585,314 @@
         </div>
       `;
     }).join('');
+  }
+
+  // ==================== CETAK A4 LANDSCAPE (25 KIRI / 25 KANAN) ====================
+  function printLotA4(lotKey) {
+    const lot = activeLots.find(l => l.lotKey === lotKey);
+    if (!lot) return showToast('Data Lot tidak dijumpai.');
+
+    const rolls = [...(lot.rolls || [])].sort((a, b) => a.rollNo.localeCompare(b.rollNo));
+    const totalRolls = rolls.length;
+    const totalLen = Math.round(rolls.reduce((s, r) => s + (parseFloat(r.length) || 0), 0) * 100) / 100;
+
+    // Kira jumlah roll mengikut tarikh dicatat
+    const dateCounts = {};
+    rolls.forEach(r => {
+      const d = r.tarikh || lot.tarikh || '-';
+      dateCounts[d] = (dateCounts[d] || 0) + 1;
+    });
+    const dateSummaryHtml = Object.entries(dateCounts)
+      .map(([d, c]) => `<span class="date-pill">📅 ${d}: <strong>${c} roll</strong></span>`)
+      .join(' ');
+
+    const nowStr = new Date().toLocaleString('ms-MY', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+    const staffName = localStorage.getItem(LS_STAFF) || '-';
+
+    // Bahagi 2 saiz A4 Landscape: 25 baris kiri + 25 baris kanan = 50 baris per halaman
+    const perHalf = 25;
+    const perPage = perHalf * 2;
+    const totalPages = Math.max(1, Math.ceil(totalRolls / perPage));
+
+    function buildTableRows(startIdx) {
+      let rowsHtml = '';
+      for (let i = 0; i < perHalf; i++) {
+        const idx = startIdx + i;
+        const r = rolls[idx];
+        if (r) {
+          const stClass = r.status === 'Excel' ? 'st-excel' : 'st-sheet';
+          rowsHtml += `
+            <tr>
+              <td class="c-no">${idx + 1}</td>
+              <td class="c-roll"><strong>${r.rollNo}</strong></td>
+              <td class="c-len">${r.length || '-'}</td>
+              <td class="c-date">${r.tarikh || '-'}</td>
+              <td class="c-staff">${r.staff || '-'}</td>
+              <td class="c-st"><span class="${stClass}">${r.status}</span></td>
+            </tr>`;
+        } else {
+          rowsHtml += `
+            <tr class="empty-row">
+              <td class="c-no">${idx + 1}</td>
+              <td></td><td></td><td></td><td></td><td></td>
+            </tr>`;
+        }
+      }
+      return rowsHtml;
+    }
+
+    let pagesHtml = '';
+    for (let p = 0; p < totalPages; p++) {
+      const leftStart = p * perPage;
+      const rightStart = leftStart + perHalf;
+
+      pagesHtml += `
+        <div class="a4-page">
+          <div class="rpt-header">
+            <div class="rpt-title-row">
+              <div>
+                <div class="rpt-org">SHAH ALAM LOGISTICS — REKOD ROLL LOT</div>
+                <div class="rpt-main-title">${lot.article} &nbsp;|&nbsp; LOT: ${lot.lotNo}</div>
+                <div class="rpt-item-master">Item Master: <strong>${lot.itemMaster || '-'}</strong></div>
+              </div>
+              <div class="rpt-right-meta">
+                <div class="rpt-badge ${lot.isComplete ? 'b-ok' : 'b-pending'}">
+                  ${lot.isComplete ? '✓ EXCEL LENGKAP' : `EXCEL: ${lot.excelCount}/${totalRolls}`}
+                </div>
+                <div class="rpt-page-num">Muka Surat ${p + 1} / ${totalPages}</div>
+              </div>
+            </div>
+
+            <div class="rpt-summary-bar">
+              <div><strong>Jumlah Roll:</strong> ${totalRolls} rolls</div>
+              <div><strong>Jumlah Panjang:</strong> ${totalLen} m</div>
+              <div class="date-pills-wrap"><strong>Tarikh & Roll:</strong> ${dateSummaryHtml}</div>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <table class="roll-tbl">
+              <thead>
+                <tr>
+                  <th style="width:28px;">No</th>
+                  <th style="width:58px;">Roll No</th>
+                  <th style="width:52px;">Len (m)</th>
+                  <th style="width:74px;">Tarikh</th>
+                  <th>Staf</th>
+                  <th style="width:48px;">Status</th>
+                </tr>
+              </thead>
+              <tbody>${buildTableRows(leftStart)}</tbody>
+            </table>
+
+            <table class="roll-tbl">
+              <thead>
+                <tr>
+                  <th style="width:28px;">No</th>
+                  <th style="width:58px;">Roll No</th>
+                  <th style="width:52px;">Len (m)</th>
+                  <th style="width:74px;">Tarikh</th>
+                  <th>Staf</th>
+                  <th style="width:48px;">Status</th>
+                </tr>
+              </thead>
+              <tbody>${buildTableRows(rightStart)}</tbody>
+            </table>
+          </div>
+
+          <div class="rpt-footer">
+            <div>Dicetak oleh: <strong>${staffName}</strong> • ${nowStr}</div>
+            <div>Disemak oleh: _______________________ &nbsp;&nbsp; Tarikh: ____________</div>
+          </div>
+        </div>
+      `;
+    }
+
+    const printHtml = `<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <title>Print Lot ${lot.lotNo} (${lot.article})</title>
+  <style>
+    @page { size: A4 landscape; margin: 8mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #0f172a;
+      background: #e2e8f0;
+    }
+    .no-print {
+      position: sticky;
+      top: 0;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+    }
+    .no-print button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-prt { background: #22c55e; color: #052e16; }
+    .btn-cls { background: #334155; color: #fff; }
+
+    .a4-page {
+      width: 281mm;
+      min-height: 194mm;
+      margin: 10px auto;
+      background: #fff;
+      padding: 6mm 7mm;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+    }
+    .a4-page:last-child { page-break-after: auto; }
+
+    .rpt-header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .rpt-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .rpt-org {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #475569;
+    }
+    .rpt-main-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 2px 0;
+    }
+    .rpt-item-master { font-size: 11px; color: #1e293b; }
+    .rpt-right-meta { text-align: right; }
+    .rpt-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .b-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .b-pending { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .rpt-page-num { font-size: 10px; color: #475569; margin-top: 3px; }
+
+    .rpt-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 5px;
+      padding: 4px 8px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 10.5px;
+    }
+    .date-pill {
+      display: inline-block;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6mm;
+      flex: 1;
+      align-items: start;
+    }
+    .roll-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5px;
+    }
+    .roll-tbl th {
+      background: #0f172a;
+      color: #fff;
+      padding: 3.5px 4px;
+      text-align: center;
+      border: 1px solid #334155;
+      font-size: 9px;
+    }
+    .roll-tbl td {
+      border: 1px solid #cbd5e1;
+      padding: 2.3px 4px;
+      height: 5.5mm;
+      text-align: center;
+    }
+    .roll-tbl tr:nth-child(even) td { background: #f8fafc; }
+    .roll-tbl tr.empty-row td { color: #94a3b8; }
+    .c-staff { text-align: left !important; }
+    .st-excel { color: #15803d; font-weight: 800; }
+    .st-sheet { color: #0369a1; font-weight: 700; }
+
+    .rpt-footer {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: #334155;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .a4-page {
+        margin: 0;
+        box-shadow: none;
+        width: 100%;
+        min-height: auto;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <div><strong>Pratonton Cetak A4 Landscape</strong> — ${lot.article} (Lot ${lot.lotNo}) • ${totalRolls} rolls</div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-prt" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+      <button class="btn-cls" onclick="window.close()">Tutup</button>
+    </div>
+  </div>
+  ${pagesHtml}
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    if (!win) {
+      return showToast('Pop-up disekat pelayar. Sila benarkan pop-up untuk mencetak.');
+    }
+    win.document.open();
+    win.document.write(printHtml);
+    win.document.close();
   }
 
   function escapeJs(str) {
@@ -1649,7 +1935,6 @@
     }
   }
 
-  // ==================== HANTAR BATCH (DRAF -> SHEET) ====================
   function getQueue() {
     try { return JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); } catch (e) { return []; }
   }
