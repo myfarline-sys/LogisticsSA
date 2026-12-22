@@ -954,7 +954,7 @@
     return u.toString();
   }
 
-  /* ==================== KESELAMATAN HTML & DEBOUNCE ==================== */
+  /* ==================== KESELAMATAN HTML, TARIKH TEMPATAN & DEBOUNCE ==================== */
   function escapeHtml(str) {
     return String(str === null || str === undefined ? '' : str)
       .replace(/&/g, '&amp;')
@@ -964,11 +964,15 @@
       .replace(/'/g, '&#39;');
   }
 
-  function escapeJs(str) {
-    return String(str === null || str === undefined ? '' : str)
-      .replace(/\\/g, '\\\\')
-      .replace(/'/g, "\\'")
-      .replace(/"/g, '\\"');
+  function getLocalDateIso(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function makeDraftId() {
+    return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
 
   function debounce(fn, delay) {
@@ -992,6 +996,8 @@
   let selectedLotKey = null;
   let isSyncing = false;
   let isSyncingQueue = false;
+  let isSubmitting = false;
+  let inFlightDraftIds = new Set();
 
   // Had paparan DOM (elak lag di telefon)
   let monitorLimit = 30;
@@ -1002,8 +1008,88 @@
   const debouncedRenderMaster  = debounce(() => { masterLimit = 40; renderMasterList(); }, 250);
   const debouncedRenderModalLots = debounce(() => { modalLotLimit = 40; renderLotSwitcherModal(); }, 200);
 
+  function setupDelegatedEvents() {
+    // 1. Modal Tukar Lot Aktif
+    const modalLotList = document.getElementById('modalLotList');
+    if (modalLotList) {
+      modalLotList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const act = btn.dataset.action;
+        if (act === 'pick-lot') {
+          selectActiveLot(btn.dataset.lotKey || '', true);
+          closeLotSwitcherModal();
+        } else if (act === 'load-more-modal') {
+          loadMoreModalLots();
+        }
+      });
+    }
+
+    // 2. Autolengkap Article
+    const articleDropdown = document.getElementById('articleDropdown');
+    if (articleDropdown) {
+      articleDropdown.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-action="pick-article"]');
+        if (!item) return;
+        selectMasterArticle(item.dataset.article || '');
+      });
+    }
+
+    // 3. Senarai Master Article
+    const masterListBox = document.getElementById('masterListBox');
+    if (masterListBox) {
+      masterListBox.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const act = btn.dataset.action;
+        const art = btn.dataset.article || '';
+        if (act === 'use-master') useMasterInInput(art);
+        else if (act === 'edit-master') editMasterItem(art);
+        else if (act === 'delete-master') deleteMasterItem(art);
+        else if (act === 'load-more-master') loadMoreMaster();
+      });
+    }
+
+    // 4. Senarai Lot Monitor & Sejarah Arkib
+    const lotMonitorList = document.getElementById('lotMonitorList');
+    if (lotMonitorList) {
+      lotMonitorList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const act = btn.dataset.action;
+        if (act === 'archive-lot') {
+          archiveLot(btn.dataset.article || '', btn.dataset.lotNo || '', btn);
+        } else if (act === 'print-lot') {
+          printLotA4(btn.dataset.lotKey || '', btn);
+        } else if (act === 'select-lot') {
+          selectActiveLot(btn.dataset.lotKey || '', true);
+        } else if (act === 'toggle-rolls') {
+          toggleLotRolls(Number(btn.dataset.idx), btn.dataset.lotKey || '');
+        } else if (act === 'load-more-monitor') {
+          loadMoreMonitor();
+        }
+      });
+    }
+
+    // 5. Senarai Draf (Staging) — guna _draftId supaya selamat daripada anjakan indeks
+    const stagingList = document.getElementById('stagingList');
+    if (stagingList) {
+      stagingList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="remove-staging"]');
+        if (!btn) return;
+        removeStaging(btn.dataset.draftId || '');
+      });
+      stagingList.addEventListener('change', (e) => {
+        const inp = e.target.closest('[data-action="staging-len"]');
+        if (!inp) return;
+        updateRollLength(inp.dataset.draftId || '', inp.value);
+      });
+    }
+  }
+
   window.addEventListener('DOMContentLoaded', async () => {
-    document.getElementById('inpTarikh').value = new Date().toISOString().split('T')[0];
+    document.getElementById('inpTarikh').value = getLocalDateIso();
+    setupDelegatedEvents();
     await loadLocalState();
     updateNetworkBadge();
 
@@ -1034,6 +1120,10 @@
     if (!Array.isArray(masterData)) masterData = [];
     if (!Array.isArray(staging)) staging = [];
     if (!Array.isArray(offlineQueue)) offlineQueue = [];
+
+    staging.forEach(item => {
+      if (item && !item._draftId) item._draftId = makeDraftId();
+    });
 
     updateMasterCounters();
     renderMasterList();
@@ -1176,7 +1266,7 @@
         : `<span style="color:var(--primary); font-size:0.72rem; font-weight:700;">Excel: ${lot.excelCount}/${lot.totalRolls}</span>`;
 
       return `
-        <div class="lot-pick-card ${isAct ? 'active-pick' : ''}" onclick="selectActiveLot('${escapeJs(lot.lotKey)}', true); closeLotSwitcherModal();">
+        <div class="lot-pick-card ${isAct ? 'active-pick' : ''}" data-action="pick-lot" data-lot-key="${escapeHtml(lot.lotKey)}">
           <div class="lot-pick-left">
             <div class="lot-pick-badges">
               <span class="art-pill">${escapeHtml(lot.article)}</span>
@@ -1191,7 +1281,7 @@
     }).join('');
 
     if (filtered.length > visible.length) {
-      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreModalLots()">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
+      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" data-action="load-more-modal">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
     }
     box.innerHTML = html;
   }
@@ -1300,7 +1390,7 @@
     dd.innerHTML = matches.map(m => {
       const len = m.length || extractLengthSmart(m.itemMaster);
       return `
-        <div class="ac-item" onclick="selectMasterArticle('${escapeJs(m.article)}')">
+        <div class="ac-item" data-action="pick-article" data-article="${escapeHtml(m.article)}">
           <div>
             <strong>${escapeHtml(m.article)}</strong>
             <small>${escapeHtml(m.itemMaster || '-')}</small>
@@ -1427,16 +1517,16 @@
             <span class="badge badge-sheet">${len ? escapeHtml(len) + ' m' : '-'}</span>
           </div>
           <div class="master-actions">
-            <button class="btn btn-primary btn-xs" style="flex:1;" onclick="useMasterInInput('${escapeJs(m.article)}')">📝 Guna di Input</button>
-            <button class="btn btn-ghost btn-xs" onclick="editMasterItem('${escapeJs(m.article)}')">✏️ Edit</button>
-            <button class="btn btn-danger btn-xs" onclick="deleteMasterItem('${escapeJs(m.article)}')">🗑️</button>
+            <button class="btn btn-primary btn-xs" style="flex:1;" data-action="use-master" data-article="${escapeHtml(m.article)}">📝 Guna di Input</button>
+            <button class="btn btn-ghost btn-xs" data-action="edit-master" data-article="${escapeHtml(m.article)}">✏️ Edit</button>
+            <button class="btn btn-danger btn-xs" data-action="delete-master" data-article="${escapeHtml(m.article)}">🗑️</button>
           </div>
         </div>
       `;
     }).join('');
 
     if (filtered.length > visible.length) {
-      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreMaster()">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
+      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" data-action="load-more-master">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
     }
     box.innerHTML = html;
   }
@@ -1558,6 +1648,7 @@
       if (exists) { skipped++; }
       else {
         staging.push({
+          _draftId: makeDraftId(),
           tarikh: h.tarikh, article: h.article, itemMaster: h.itemMaster,
           lotNo: h.lotNo, rollNo: rollNo, length: h.defLen, staff: staff, status: 'Draf'
         });
@@ -1589,6 +1680,7 @@
     if (exists) return showToast(`Roll ${rollNo} sudah ada dalam Draf.`);
 
     staging.push({
+      _draftId: makeDraftId(),
       tarikh: h.tarikh, article: h.article, itemMaster: h.itemMaster,
       lotNo: h.lotNo, rollNo: rollNo, length: lenVal, staff: staff, status: 'Draf'
     });
@@ -1600,33 +1692,66 @@
   function renderStaging() {
     const list = document.getElementById('stagingList');
     document.getElementById('stagingCount').textContent = staging.length;
-    document.getElementById('btnSubmit').textContent = `Hantar ke Sheet (${staging.length} Rolls)`;
+    if (!isSubmitting) {
+      document.getElementById('btnSubmit').textContent = `Hantar ke Sheet (${staging.length} Rolls)`;
+    }
 
     if (staging.length === 0) {
       list.innerHTML = '<div style="text-align:center; color:var(--muted); padding:18px; font-size:0.84rem;">Belum ada roll dalam senarai Draf.</div>';
       return;
     }
 
-    list.innerHTML = staging.map((item, idx) => `
-      <div class="roll-item">
+    list.innerHTML = staging.map((item) => {
+      if (!item._draftId) item._draftId = makeDraftId();
+      const locked = inFlightDraftIds.has(item._draftId);
+      const badgeText = locked ? 'Menghantar...' : 'Draf';
+      return `
+      <div class="roll-item" style="${locked ? 'opacity:0.65;' : ''}">
         <div class="roll-info">
-          <strong>Roll ${escapeHtml(item.rollNo)}</strong> • ${escapeHtml(item.article)} <span class="badge badge-draf">Draf</span>
+          <strong>Roll ${escapeHtml(item.rollNo)}</strong> • ${escapeHtml(item.article)} <span class="badge badge-draf">${badgeText}</span>
           <span class="meta">Lot: ${escapeHtml(item.lotNo)} | ${escapeHtml(item.itemMaster || '-')}</span>
         </div>
         <input type="number" class="roll-len-input" inputmode="decimal"
           value="${escapeHtml(item.length)}"
-          onchange="updateRollLength(${idx}, this.value)" placeholder="Len" />
-        <button class="del-btn" onclick="removeStaging(${idx})">✕</button>
+          data-action="staging-len" data-draft-id="${escapeHtml(item._draftId)}"
+          ${locked ? 'disabled' : ''} placeholder="Len" />
+        <button class="del-btn" data-action="remove-staging" data-draft-id="${escapeHtml(item._draftId)}" ${locked ? 'disabled' : ''}>✕</button>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
-  function updateRollLength(idx, val) { staging[idx].length = val; saveDraftLocal(); }
-  function removeStaging(idx) { staging.splice(idx, 1); saveDraftLocal(); renderStaging(); }
+  function updateRollLength(draftId, val) {
+    if (inFlightDraftIds.has(draftId)) {
+      showToast('Roll ini sedang dihantar ke Sheet, tunggu sebentar.');
+      renderStaging();
+      return;
+    }
+    const item = staging.find(s => s._draftId === draftId);
+    if (!item) return;
+    item.length = val;
+    saveDraftLocal();
+  }
+  function removeStaging(draftId) {
+    if (inFlightDraftIds.has(draftId)) {
+      return showToast('Roll ini sedang dihantar ke Sheet, tunggu sebentar.');
+    }
+    const idx = staging.findIndex(s => s._draftId === draftId);
+    if (idx === -1) return;
+    staging.splice(idx, 1);
+    saveDraftLocal();
+    renderStaging();
+  }
   function clearStaging() {
     if (staging.length === 0) return;
+    const removableCount = staging.filter(s => !inFlightDraftIds.has(s._draftId)).length;
+    if (removableCount === 0) {
+      return showToast('Semua roll dalam Draf sedang dihantar ke Sheet.');
+    }
     if (confirm('Kosongkan semua roll dalam senarai Draf?')) {
-      staging = []; saveDraftLocal(); renderStaging();
+      staging = staging.filter(s => inFlightDraftIds.has(s._draftId));
+      saveDraftLocal();
+      renderStaging();
     }
   }
 
@@ -1793,7 +1918,7 @@
       `).join('');
 
       if (filteredArc.length > visibleArc.length) {
-        html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreMonitor()">+ Muat Lagi (${filteredArc.length - visibleArc.length} baki)</button>`;
+        html += `<button class="btn btn-ghost btn-sm" style="width:100%;" data-action="load-more-monitor">+ Muat Lagi (${filteredArc.length - visibleArc.length} baki)</button>`;
       }
       container.innerHTML = html;
       return;
@@ -1822,7 +1947,7 @@
         : `<span class="badge badge-sheet">Sheet (${lot.excelCount}/${lot.totalRolls} Excel)</span>`;
 
       const archiveBtn = lot.isComplete
-        ? `<button class="btn btn-success btn-sm" style="flex:1;" onclick="archiveLot('${escapeJs(lot.article)}', '${escapeJs(lot.lotNo)}', this)">📦 Pindah ke Arkib</button>`
+        ? `<button class="btn btn-success btn-sm" style="flex:1;" data-action="archive-lot" data-article="${escapeHtml(lot.article)}" data-lot-no="${escapeHtml(lot.lotNo)}">📦 Pindah ke Arkib</button>`
         : `<button class="btn btn-ghost btn-sm" style="flex:1;" disabled>⏳ Belum Lengkap Excel</button>`;
 
       return `
@@ -1833,7 +1958,7 @@
               <div class="lot-sub">${escapeHtml(lot.itemMaster || '-')} • Tarikh: ${escapeHtml(lot.tarikh)}</div>
             </div>
             <div class="lot-hdr-right">
-              <button class="print-chip" onclick="printLotA4('${escapeJs(lot.lotKey)}', this)" title="Cetak Laporan A4 Landscape">🖨️ A4</button>
+              <button class="print-chip" data-action="print-lot" data-lot-key="${escapeHtml(lot.lotKey)}" title="Cetak Laporan A4 Landscape">🖨️ A4</button>
               ${badgeHtml}
             </div>
           </div>
@@ -1844,8 +1969,8 @@
           </div>
 
           <div class="lot-actions">
-            <button class="btn btn-primary btn-sm" onclick="selectActiveLot('${escapeJs(lot.lotKey)}', true)">➕ Tambah Roll</button>
-            <button class="btn btn-ghost btn-sm" onclick="toggleLotRolls(${idx}, '${escapeJs(lot.lotKey)}')">👁️ Rolls</button>
+            <button class="btn btn-primary btn-sm" data-action="select-lot" data-lot-key="${escapeHtml(lot.lotKey)}">➕ Tambah Roll</button>
+            <button class="btn btn-ghost btn-sm" data-action="toggle-rolls" data-idx="${idx}" data-lot-key="${escapeHtml(lot.lotKey)}">👁️ Rolls</button>
             ${archiveBtn}
           </div>
 
@@ -1855,7 +1980,7 @@
     }).join('');
 
     if (filtered.length > visible.length) {
-      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="loadMoreMonitor()">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
+      html += `<button class="btn btn-ghost btn-sm" style="width:100%;" data-action="load-more-monitor">+ Muat Lagi (${filtered.length - visible.length} baki)</button>`;
     }
     container.innerHTML = html;
   }
@@ -1918,16 +2043,34 @@
     const lot = activeLots.find(l => l.lotKey === lotKey);
     if (!lot) return showToast('Data Lot tidak dijumpai.');
 
+    // Buka tetingkap SECARA SEGERAK (sebelum await) supaya tidak disekat pop-up blocker telefon
+    let win = null;
+    try {
+      win = window.open('', '_blank');
+      if (win) {
+        win.document.open();
+        win.document.write('<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Menjana Laporan A4...</title><style>body{margin:0;font-family:sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px;}</style></head><body><div>⏳ Memuat turun senarai roll &amp; menjana laporan A4...</div></body></html>');
+        win.document.close();
+      }
+    } catch (e) {
+      win = null;
+    }
+
     const origText = btnEl ? btnEl.textContent : '';
     if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳...'; }
 
     const fetchedRolls = await fetchLotRolls(lotKey);
 
     if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
-    if (!fetchedRolls) return;
+    if (!fetchedRolls) {
+      if (win && !win.closed) { try { win.close(); } catch (e) {} }
+      return;
+    }
 
     const rolls = [...fetchedRolls].sort((a, b) => (parseInt(a.rollNo, 10) || 0) - (parseInt(b.rollNo, 10) || 0));
     const totalRolls = rolls.length;
+    const excelCount = rolls.filter(r => r.status === 'Excel').length;
+    const isLotComplete = totalRolls > 0 && excelCount === totalRolls;
     const totalLen = Math.round(rolls.reduce((s, r) => s + (parseFloat(r.length) || 0), 0) * 100) / 100;
 
     const dateCounts = {};
@@ -2017,8 +2160,8 @@
                 <div class="rpt-item-master">Item Master: <strong>${escapeHtml(lot.itemMaster || '-')}</strong></div>
               </div>
               <div class="rpt-right-meta">
-                <div class="rpt-badge ${lot.isComplete ? 'b-ok' : 'b-pending'}">
-                  ${lot.isComplete ? '✓ EXCEL LENGKAP' : `EXCEL: ${lot.excelCount}/${totalRolls}`}
+                <div class="rpt-badge ${isLotComplete ? 'b-ok' : 'b-pending'}">
+                  ${isLotComplete ? '✓ EXCEL LENGKAP' : `EXCEL: ${excelCount}/${totalRolls}`}
                 </div>
                 <div class="rpt-page-num">Muka Surat ${p + 1} / ${totalPages}</div>
               </div>
@@ -2082,6 +2225,7 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Print Lot ${escapeHtml(lot.lotNo)} (${escapeHtml(lot.article)})</title>
   <style>
     @page { size: A4 landscape; margin: 7mm; }
@@ -2090,7 +2234,7 @@
     .no-print {
       position: sticky; top: 0; background: #0f172a; color: #fff;
       padding: 10px 16px; display: flex; justify-content: space-between;
-      align-items: center; gap: 10px; z-index: 10;
+      align-items: center; gap: 10px; z-index: 10; flex-wrap: wrap;
     }
     .no-print button { padding: 8px 16px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
     .btn-prt { background: #22c55e; color: #052e16; }
@@ -2149,20 +2293,31 @@
     <div><strong>Pratonton Cetak A4 Landscape</strong> — ${escapeHtml(lot.article)} (Lot ${escapeHtml(lot.lotNo)}) • ${totalRolls} rolls</div>
     <div style="display:flex; gap:8px;">
       <button class="btn-prt" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
-      <button class="btn-cls" onclick="window.close()">Tutup</button>
+      <button class="btn-cls" onclick="if(window.frameElement){window.frameElement.remove();}else{window.close();}">Tutup</button>
     </div>
   </div>
   ${pagesHtml}
 </body>
 </html>`;
 
-    const win = window.open('', '_blank');
-    if (!win) {
-      return showToast('Pop-up disekat pelayar. Sila benarkan pop-up untuk mencetak.');
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(printHtml);
+      win.document.close();
+      return;
     }
-    win.document.open();
-    win.document.write(printHtml);
-    win.document.close();
+
+    // Fallback tanpa pop-up (mesra iOS PWA & pelayar ketat): paparan pratonton iframe dalam aplikasi
+    const existingFrame = document.getElementById('saPrintFrame');
+    if (existingFrame) existingFrame.remove();
+    const iframe = document.createElement('iframe');
+    iframe.id = 'saPrintFrame';
+    iframe.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:none;z-index:9999;background:#e2e8f0;';
+    document.body.appendChild(iframe);
+    const fdoc = iframe.contentWindow.document;
+    fdoc.open();
+    fdoc.write(printHtml);
+    fdoc.close();
   }
 
   async function archiveLot(article, lotNo, btnEl) {
@@ -2204,21 +2359,37 @@
   }
 
   async function submitBatch() {
+    if (isSubmitting) return showToast('Penghantaran sedang berjalan, tunggu sebentar...');
     if (staging.length === 0) return showToast('Senarai Draf masih kosong.');
     const url = getGasUrl();
     if (!url) { openSettings(); return showToast('Sila masukkan URL Apps Script dahulu.'); }
 
+    isSubmitting = true;
     const btn = document.getElementById('btnSubmit');
     btn.disabled = true;
     btn.textContent = 'Menghantar ke Sheet...';
 
-    const payloadItems = [...staging];
+    // Pastikan setiap item ada _draftId unik & ambil snapshot supaya roll baharu tidak hilang semasa menunggu pelayan
+    staging.forEach(item => { if (!item._draftId) item._draftId = makeDraftId(); });
+    const snapshot = staging.map(item => ({ ...item }));
+    const sentIds = new Set(snapshot.map(item => item._draftId));
+    inFlightDraftIds = new Set(sentIds);
+    const payloadItems = snapshot.map(({ _draftId, ...rest }) => rest);
+    renderStaging();
+
+    const removeSentFromStaging = () => {
+      staging = staging.filter(item => !sentIds.has(item._draftId));
+      saveDraftLocal();
+    };
 
     if (!navigator.onLine) {
       offlineQueue.push(payloadItems);
       saveQueueLocal();
-      staging = []; saveDraftLocal(); renderStaging();
+      removeSentFromStaging();
+      inFlightDraftIds = new Set();
+      isSubmitting = false;
       btn.disabled = false;
+      renderStaging();
       return showToast('Offline: Disimpan dalam Draf Offline (IndexedDB).');
     }
 
@@ -2227,10 +2398,11 @@
         method: 'POST',
         body: JSON.stringify({ action: 'saveBatch', token: getApiToken(), items: payloadItems })
       });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const result = await res.json();
 
       if (result.status === 'ok') {
-        staging = []; saveDraftLocal(); renderStaging();
+        removeSentFromStaging();
         let msg = `✅ ${result.insertedCount} roll dihantar ke Sheet.`;
         if (result.autoLearnedCount > 0) {
           msg += ` (${result.autoLearnedCount} Artikel baharu auto-simpan ke Master!)`;
@@ -2245,19 +2417,22 @@
         // Pelayan sedang sibuk (ScriptLock penuh) -> simpan ke queue untuk cuba semula automatik
         offlineQueue.push(payloadItems);
         saveQueueLocal();
-        staging = []; saveDraftLocal(); renderStaging();
+        removeSentFromStaging();
         showToast('Pelayan sibuk seketika. Disimpan ke Draf Offline untuk penghantaran semula.', 4500);
       } else {
         // Ralat logik / PIN salah -> kekalkan dalam staging supaya pengguna boleh betulkan!
         showToast('Ditolak pelayan: ' + (result.message || 'Sila semak Tetapan / data anda.'), 5000);
+        if (result.code === 'UNAUTHORIZED') openSettings();
       }
     } catch (err) {
       // Ralat rangkaian sebenar -> simpan dalam Draf Offline
       offlineQueue.push(payloadItems);
       saveQueueLocal();
-      staging = []; saveDraftLocal(); renderStaging();
+      removeSentFromStaging();
       showToast('Sambungan terganggu. Disimpan dalam Draf Offline.', 4000);
     } finally {
+      inFlightDraftIds = new Set();
+      isSubmitting = false;
       btn.disabled = false;
       renderStaging();
     }
@@ -2272,39 +2447,69 @@
 
     isSyncingQueue = true;
     showToast('Menghantar Draf Offline ke Sheet...');
+    // Ambil snapshot supaya sebarang batch baharu yang ditambah semasa sync tidak terpadam
+    const snapshot = [...offlineQueue];
+    offlineQueue = [];
     const remaining = [];
     let totalSent = 0;
+    let droppedInvalid = 0;
+    let authFailed = false;
+    let rejectedCount = 0;
 
-    for (const batch of offlineQueue) {
+    for (let i = 0; i < snapshot.length; i++) {
+      const batch = snapshot[i];
+      if (!Array.isArray(batch) || batch.length === 0) {
+        droppedInvalid++;
+        continue;
+      }
       try {
         const res = await fetch(url, {
           method: 'POST',
           body: JSON.stringify({ action: 'saveBatch', token: getApiToken(), items: batch })
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const result = await res.json();
         if (result.status === 'ok') {
-          totalSent += result.insertedCount;
+          totalSent += (result.insertedCount || 0);
         } else if (result.code === 'UNAUTHORIZED') {
-          remaining.push(batch);
-          showToast('PIN / Token tidak sah. Sila kemas kini dalam Tetapan.');
+          // Kekalkan batch semasa DAN semua baki batch yang belum diproses!
+          remaining.push(...snapshot.slice(i));
+          authFailed = true;
+          break;
+        } else if (result.code === 'BUSY') {
+          // Pelayan sibuk -> simpan batch semasa + baki untuk cubaan semula nanti
+          remaining.push(...snapshot.slice(i));
           break;
         } else {
+          // Ralat pelayan/data lain -> kekalkan batch ini dan cuba batch seterusnya
           remaining.push(batch);
+          rejectedCount++;
         }
       } catch (e) {
-        remaining.push(batch);
+        // Ralat rangkaian -> kekalkan batch semasa DAN baki batch tanpa membuang masa cuba satu-satu
+        remaining.push(...snapshot.slice(i));
+        break;
       }
     }
 
-    offlineQueue = remaining;
-    saveQueueLocal();
+    // Gabungkan baki yang belum dihantar dengan sebarang batch baharu yang masuk semasa proses ini
+    offlineQueue = remaining.concat(offlineQueue);
+    await storeSet(LS_QUEUE, offlineQueue);
+    updateQueueCounter();
     isSyncingQueue = false;
 
-    if (totalSent > 0) {
-      showToast(`✅ Draf Offline selesai: ${totalSent} roll dipindah ke Sheet.`);
+    if (authFailed) {
+      showToast('PIN / Token tidak sah. Semua Draf Offline dikekalkan — sila kemas kini dalam Tetapan.', 5000);
+      openSettings();
+    } else if (totalSent > 0) {
+      const extra = remaining.length > 0 ? ` (${remaining.length} batch masih menunggu)` : '';
+      showToast(`✅ Draf Offline selesai: ${totalSent} roll dipindah ke Sheet.${extra}`, 4500);
       syncAll();
     } else if (manualTrigger && remaining.length > 0) {
-      showToast('Sebahagian Draf Offline belum dapat dihantar. Cuba lagi sebentar.');
+      const reason = rejectedCount > 0 ? 'Sebahagian Draf Offline ditolak pelayan. Sila semak Tetapan/data.' : 'Sebahagian Draf Offline belum dapat dihantar. Cuba lagi sebentar.';
+      showToast(reason, 4500);
+    } else if (droppedInvalid > 0 && remaining.length === 0 && manualTrigger) {
+      showToast('Draf Offline kosong telah dibersihkan.');
     }
   }
 </script>
