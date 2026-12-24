@@ -1,0 +1,658 @@
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 148px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+    header .sub { font-size: 0.74rem; color: var(--muted); }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .icon-btn.syncing {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--primary);
+      pointer-events: none;
+    }
+    .sync-icon { display: inline-block; line-height: 1; }
+    .icon-btn.syncing .sync-icon { animation: spinSync 0.8s linear infinite; }
+    @keyframes spinSync {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .container { max-width: 620px; margin: 0 auto; padding: 12px 14px; }
+
+    /* Mini Dashboard */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 0.66rem; color: var(--muted); margin-top: 2px; }
+
+    /* Main Nav Tabs */
+    .main-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .nav-btn {
+      padding: 10px 6px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .nav-btn.active { background: var(--primary-dark); color: #fff; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+    label:first-of-type { margin-top: 0; }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Compact Locked Batch Summary */
+    .batch-summary {
+      background: var(--bg);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+    }
+    .batch-sum-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .batch-sum-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .batch-sum-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .batch-sum-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.74rem;
+    }
+    .meta-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 8px;
+      color: #cbd5e1;
+    }
+
+    /* Smart Autocomplete Dropdown */
+    .ac-wrap { position: relative; }
+    .ac-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #0b1220;
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      margin-top: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 35;
+      display: none;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+    }
+    .ac-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item:active { background: var(--card-2); }
+    .ac-item strong { color: var(--primary); font-size: 0.92rem; display: block; }
+    .ac-item small { color: var(--muted); font-size: 0.73rem; display: block; }
+
+    .smart-hint {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      display: none;
+      line-height: 1.4;
+    }
+    .hint-new {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+    .hint-match {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .hint-lot {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+
+    /* Sub Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 9px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary-dark); color: #fff; }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.93rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary-dark); color: #fff; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-warning { background: var(--warning); color: #451a03; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 10px; font-size: 0.78rem; width: auto; }
+    .btn-xs { padding: 5px 8px; font-size: 0.72rem; width: auto; border-radius: 7px; }
+
+    /* Status Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .badge-draf { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-sheet { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-excel { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .badge-online { background: rgba(34, 197, 94, 0.18); color: var(--success); padding: 2px 7px; border-radius: 99px; font-size: 0.7rem; }
+    .badge-offline { background: rgba(245, 158, 11, 0.18); color: var(--warning); padding: 2px 7px; border-radius: 99px; font-size: 0.7rem; }
+
+    /* Staging & Master List */
+    .staging-list {
+      max-height: 340px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .roll-item {
+      display: grid;
+      grid-template-columns: 1fr 84px 36px;
+      gap: 8px;
+      align-items: center;
+      background: var(--card-2);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .master-item {
+      background: var(--card-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .master-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .master-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .roll-info { font-size: 0.84rem; }
+    .roll-info strong { color: var(--primary); font-size: 0.94rem; }
+    .roll-info span.meta { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .roll-len-input { padding: 6px 8px; font-size: 0.88rem; text-align: center; }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      height: 34px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    /* Lot Monitor Cards */
+    .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--primary-dark); color: #fff; border-color: var(--primary); }
+
+    .lot-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .lot-card.complete { border-color: rgba(34, 197, 94, 0.6); }
+    .lot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .lot-hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .print-chip {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #38bdf8;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .print-chip:hover { background: rgba(56, 189, 248, 0.28); }
+    .lot-title { font-size: 1rem; font-weight: 800; color: var(--text); }
+    .lot-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .lot-progress {
+      margin: 10px 0;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .lot-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lot-rolls-box {
+      display: none;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .lot-roll-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 6px;
+      font-size: 0.8rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    }
+
+    /* Lot Switcher Bar */
+    .lot-switcher-bar {
+      position: fixed;
+      bottom: 64px;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 9px 14px;
+      z-index: 26;
+    }
+    .lot-switcher-inner {
+      max-width: 620px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: center;
+    }
+    .sw-center {
+      background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+      border: 1.5px solid #4ade80;
+      color: #f0fdf4;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 3px 12px rgba(34, 197, 94, 0.28);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .sw-center:active {
+      transform: scale(0.98);
+      filter: brightness(0.95);
+    }
+    .sw-center.is-new {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 1.5px solid #fde68a;
+      color: #1c1917;
+      box-shadow: 0 3px 12px rgba(245, 158, 11, 0.32);
+    }
+
+    /* Modal Tukar Lot Aktif */
+    .lot-modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .lot-modal-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .lot-modal-hdr h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text); }
+    .lot-modal-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      padding-right: 2px;
+    }
+    .lot-pick-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .lot-pick-card:hover { background: #162235; }
+    .lot-pick-card.active-pick {
+      border: 1.5px solid var(--success);
+      background: rgba(34, 197, 94, 0.08);
+    }
+    .lot-pick-left { flex: 1; min-width: 0; }
+    .lot-pick-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .art-pill {
+      background: var(--success);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .lot-pick-meta { font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .lot-pick-action { font-size: 0.74rem; font-weight: 700; color: var(--primary); }
+    .lot-pick-action.is-active { color: var(--success); }
+    .lot-pick-no {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fb7185;
+      letter-spacing: 0.5px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Sticky Bottom Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 25;
+    }
+    .bottom-inner { max-width: 620px; margin: 0 auto; display: flex; gap: 8px; }
+
+    /* Toast & Modal */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      z-index: 120;
+      display: none;
+      max-width: 92%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    /* Login Gate (Log Masuk Pertama) */
+    .login-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 18px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .login-title {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .login-sub {
+      margin: 6px 0 16px 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .login-error {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+    .login-details {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .login-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* ===== Penambahbaikan telefon bimbit (sasaran sentuh, zum, notch) ===== */
+    /* 16px pada input mengelak iOS auto-zoom ketika fokus (zum manual kini dibenarkan) */
+    input, select { font-size: 16px; }
+    .roll-len-input { font-size: 16px; }
+    header { padding-top: calc(12px + env(safe-area-inset-top)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+    .toast { top: calc(68px + env(safe-area-inset-top)); }
+    .bottom-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    body { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
+    @media (pointer: coarse) {
+      .btn { min-height: 46px; }
+      .btn-sm { min-height: 44px; padding: 9px 12px; }
+      .btn-xs { min-height: 44px; min-width: 44px; padding: 9px 12px; font-size: 0.78rem; }
+      .print-chip { min-height: 44px; padding: 8px 12px; font-size: 0.78rem; }
+      .del-btn { min-height: 44px; min-width: 44px; height: 44px; }
+      .nav-btn { min-height: 46px; }
+      .filter-chip { min-height: 40px; padding: 9px 14px; }
+      .icon-btn { min-height: 44px; }
+      .roll-len-input { min-height: 44px; }
+    }
