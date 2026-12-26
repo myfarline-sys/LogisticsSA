@@ -19,23 +19,26 @@
 <div id="loginGate" class="login-gate">
   <div class="login-card">
     <h1 class="login-title">Shah Alam Roll Tracker <span style="font-size:0.75rem; color:var(--primary);">V4.1</span></h1>
-    <p class="login-sub">Masukkan nama staf yang dibenarkan untuk membuka aplikasi. Akses akan disekat jika nama tiada dalam senarai.</p>
+    <p class="login-sub">Masukkan nama staf yang berdaftar berserta PIN keselamatan untuk membuka aplikasi.</p>
 
-    <label for="loginStaffInput">Nama Staf</label>
-    <input type="text" id="loginStaffInput" placeholder="Taip nama staf anda..." autocomplete="off"
-      onkeydown="if(event.key==='Enter') attemptLogin()" />
+    <label for="loginStaffInput">Nama Staf (Wajib)</label>
+    <input type="text" id="loginStaffInput" placeholder="Taip nama staf anda..." autocomplete="username"
+      onkeydown="if(event.key==='Enter'){ const t=document.getElementById('loginTokenInput'); if(t && !t.value.trim()){ t.focus(); } else { attemptLogin(); } }" />
+
+    <label for="loginTokenInput">PIN / Token Keselamatan (Wajib)</label>
+    <div class="pwd-wrap">
+      <input type="password" id="loginTokenInput" placeholder="Masukkan PIN / Token..." autocomplete="current-password" />
+      <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('loginTokenInput', this)" aria-label="Tunjuk PIN">👁️</button>
+    </div>
 
     <div id="loginError" class="login-error"></div>
 
     <button class="btn btn-primary" id="btnLoginSubmit" style="margin-top:14px;" onclick="attemptLogin()">Log Masuk</button>
 
     <details class="login-details" id="loginAdvDetails">
-      <summary>Tetapan URL / PIN (Jika Perlu)</summary>
+      <summary>Tetapan URL Web App (Jika Perlu)</summary>
       <label for="loginUrlInput" style="margin-top:10px;">URL Web App Google Apps Script</label>
       <input type="url" id="loginUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
-
-      <label for="loginTokenInput">PIN / Token Keselamatan (Pilihan)</label>
-      <input type="text" id="loginTokenInput" placeholder="PIN / Token (wajib)" autocomplete="off" />
     </details>
   </div>
 </div>
@@ -50,7 +53,7 @@
     </div>
     <div style="display:flex; gap:6px;">
       <button class="icon-btn" id="btnSync" onclick="syncAll()"><span class="sync-icon">↻</span> <span class="sync-txt">Sync</span></button>
-      <button class="icon-btn" onclick="openSettings()">⚙️</button>
+      <button class="icon-btn" onclick="openSettings()" aria-label="Tetapan">⚙️</button>
     </div>
   </header>
 
@@ -113,16 +116,16 @@
         <div id="batchFormBox">
           <div class="row-2">
             <div>
-              <label>Tarikh</label>
+              <label for="inpTarikh">Tarikh</label>
               <input type="date" id="inpTarikh" onchange="updateSummaryFromInputs()" />
             </div>
             <div>
-              <label>Lot No</label>
+              <label for="inpLot">Lot No</label>
               <input type="text" id="inpLot" placeholder="Cth: T45500" autocomplete="off" oninput="checkExistingLotHint(); updateSummaryFromInputs();" />
             </div>
           </div>
 
-          <label>Article (Pilih dari Master atau taip baharu)</label>
+          <label for="inpArticle">Article (Pilih dari Master atau taip baharu)</label>
           <div class="ac-wrap">
             <input type="text" id="inpArticle" placeholder="Klik atau taip Article..." autocomplete="off"
               onfocus="showArticleDropdown()" oninput="onArticleInput()" />
@@ -131,11 +134,11 @@
           <div id="articleHint" class="smart-hint"></div>
           <div id="lotHint" class="smart-hint hint-lot"></div>
 
-          <label>Item Master (Auto dari Master / taip jika artikel baharu)</label>
+          <label for="inpItemMaster">Item Master (Auto dari Master / taip jika artikel baharu)</label>
           <input type="text" id="inpItemMaster" placeholder="Cth: TS20 T0052 400 035" autocomplete="off" oninput="onItemMasterManualInput(); updateSummaryFromInputs();" />
 
-          <label>Length Standard (m) — Auto kesan dari Master</label>
-          <input type="number" id="inpDefaultLen" inputmode="decimal" placeholder="Cth: 35 atau 100" oninput="updateSummaryFromInputs()" />
+          <label for="inpDefaultLen">Length Standard (m) — Auto kesan dari Master</label>
+          <input type="number" id="inpDefaultLen" inputmode="decimal" min="0.1" step="any" placeholder="Cth: 35 atau 100" oninput="updateSummaryFromInputs()" />
         </div>
       </div>
 
@@ -149,12 +152,12 @@
         <div id="boxRange">
           <div class="row-2">
             <div>
-              <label>Dari Roll</label>
-              <input type="number" id="inpFrom" inputmode="numeric" placeholder="1" autocomplete="off" />
+              <label for="inpFrom">Dari Roll</label>
+              <input type="number" id="inpFrom" inputmode="numeric" min="0" placeholder="1" autocomplete="off" />
             </div>
             <div>
-              <label>Hingga Roll</label>
-              <input type="number" id="inpTo" inputmode="numeric" placeholder="25" autocomplete="off" />
+              <label for="inpTo">Hingga Roll</label>
+              <input type="number" id="inpTo" inputmode="numeric" min="0" placeholder="25" autocomplete="off" />
             </div>
           </div>
           <button class="btn btn-primary" style="margin-top:12px;" onclick="generateRange()">+ Jana ke Draf</button>
@@ -163,17 +166,17 @@
         <div id="boxSingle" style="display:none;">
           <div class="row-2">
             <div>
-              <label>Roll No</label>
-              <input type="number" id="inpSingleRoll" inputmode="numeric" placeholder="Cth: 1" />
+              <label for="inpSingleRoll">Roll No</label>
+              <input type="number" id="inpSingleRoll" inputmode="numeric" min="0" placeholder="Cth: 1" />
             </div>
             <div>
-              <label>Length (m)</label>
-              <input type="number" id="inpSingleLen" inputmode="decimal" placeholder="Auto" />
+              <label for="inpSingleLen">Length (m)</label>
+              <input type="number" id="inpSingleLen" inputmode="decimal" min="0.1" step="any" placeholder="Auto" />
             </div>
           </div>
           <div class="row-2" style="margin-top:12px;">
             <button class="btn btn-primary" onclick="addSingleRoll(false)">+ Tambah Draf</button>
-            <button class="btn btn-warning" onclick="addSingleRoll(true)">+ Tambah &amp; Auto (+1)</button>
+            <button class="btn btn-warning" onclick="addSingleRoll(true)">+ Tambah & Auto (+1)</button>
           </div>
         </div>
       </div>
@@ -222,16 +225,16 @@
         <div class="card-title">Tambah / Kemas Kini Master Article</div>
         <div class="row-2">
           <div>
-            <label>Article</label>
+            <label for="mstArticle">Article</label>
             <input type="text" id="mstArticle" placeholder="Cth: TS20" autocomplete="off" />
           </div>
           <div>
-            <label>Length Standard (m)</label>
-            <input type="number" id="mstLength" inputmode="decimal" placeholder="Auto / Cth: 35" />
+            <label for="mstLength">Length Standard (m)</label>
+            <input type="number" id="mstLength" inputmode="decimal" min="0.1" step="any" placeholder="Auto / Cth: 35" />
           </div>
         </div>
 
-        <label>Item Master</label>
+        <label for="mstItemMaster">Item Master</label>
         <input type="text" id="mstItemMaster" placeholder="Cth: TS20 T0052 400 035" autocomplete="off" oninput="onMasterFormItemInput()" />
 
         <button class="btn btn-primary" id="btnAddMaster" style="margin-top:12px;" onclick="saveMasterArticle()">+ Simpan ke Master Sheet</button>
@@ -252,10 +255,17 @@
     </div>
   </div>
 
-  <!-- Sticky Lot Switcher Bar -->
-  <div class="lot-switcher-bar" id="lotSwitcherBar">
-    <div class="lot-switcher-inner">
-      <button class="sw-center is-new" id="btnCenterLot" onclick="openLotSwitcherModal()">🔍 Pilih / Tukar Lot Aktif ▲</button>
+  <!-- Dok Bawah Bersatu: Lot Switcher + Butang Hantar (Elak Bertindih pada Safe Area) -->
+  <div class="bottom-dock" id="bottomDock">
+    <div class="lot-switcher-bar" id="lotSwitcherBar">
+      <div class="lot-switcher-inner">
+        <button class="sw-center is-new" id="btnCenterLot" onclick="openLotSwitcherModal()">🔍 Pilih / Tukar Lot Aktif ▲</button>
+      </div>
+    </div>
+    <div class="bottom-bar" id="bottomSubmitBar">
+      <div class="bottom-inner">
+        <button class="btn btn-success" id="btnSubmit" onclick="submitBatch()">Hantar ke Sheet (0 Rolls)</button>
+      </div>
     </div>
   </div>
 
@@ -266,7 +276,7 @@
         <h2>Tukar Lot Aktif</h2>
         <div style="display:flex; gap:6px; align-items:center;">
           <button class="btn btn-success btn-xs" onclick="closeLotSwitcherModal(); startNewLotMode();">+ Lot Baru</button>
-          <button class="icon-btn" style="padding:5px 9px;" onclick="closeLotSwitcherModal()">✕</button>
+          <button class="icon-btn" style="padding:5px 9px;" onclick="closeLotSwitcherModal()" aria-label="Tutup">✕</button>
         </div>
       </div>
 
@@ -280,26 +290,22 @@
     </div>
   </div>
 
-  <!-- Sticky Bottom Submit -->
-  <div class="bottom-bar" id="bottomSubmitBar">
-    <div class="bottom-inner">
-      <button class="btn btn-success" id="btnSubmit" onclick="submitBatch()">Hantar ke Sheet (0 Rolls)</button>
-    </div>
-  </div>
-
   <!-- Modal Tetapan -->
-  <div class="modal-bg" id="settingsModal">
+  <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
     <div class="modal">
       <div class="card-title">Tetapan Aplikasi (V4.1)</div>
-      <label>Nama Staf (Disahkan)</label>
+      <label for="setStaff">Nama Staf (Disahkan)</label>
       <input type="text" id="setStaff" readonly style="opacity:0.75; cursor:not-allowed;" />
       <div style="font-size:0.72rem; color:var(--muted); margin-top:4px;">Untuk menukar staf, tekan butang Log Keluar di bawah.</div>
 
-      <label>URL Web App Google Apps Script</label>
-      <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      <label for="setUrl">URL Web App Google Apps Script</label>
+      <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
 
-      <label>PIN / Token Keselamatan (Pilihan — jika diset di Apps Script)</label>
-      <input type="text" id="setToken" placeholder="PIN / Token (wajib)" autocomplete="off" />
+      <label for="setToken">PIN / Token Keselamatan (Wajib)</label>
+      <div class="pwd-wrap">
+        <input type="password" id="setToken" placeholder="Masukkan PIN / Token..." autocomplete="off" />
+        <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('setToken', this)" aria-label="Tunjuk PIN">👁️</button>
+      </div>
 
       <div class="row-2" style="margin-top:16px;">
         <button class="btn btn-primary" onclick="saveSettings()">Simpan</button>
