@@ -1,11 +1,11 @@
 /* SA.LOG Service Worker — cache shell aplikasi supaya boleh dibuka offline.
    Panggilan API (script.google.com) TIDAK disentuh; ia sentiasa terus ke rangkaian. */
-const CACHE_VERSION = 'sa-log-v5';
+const CACHE_VERSION = 'sa-log-v6';
 const SHELL = [
   './',
   './index.html',
   './style.css?v=4.2.1',
-  './app.js?v=4.2.1',
+  './app.js?v=4.2.2',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
