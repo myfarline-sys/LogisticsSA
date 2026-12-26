@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Shah Alam Roll Tracker V4.1</title>
+  <title>Shah Alam Roll Tracker V4.2.1</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -11,24 +11,89 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SA.LOG" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=4.2.1" />
 </head>
 <body>
 
-<!-- Skrin Pengesahan Log Masuk Pertama -->
+<!-- Skrin Fail-Safe Permulaan (elak skrin biru kosong & papar ralat jika gagal) -->
+<div id="bootBanner" style="position:fixed;inset:0;z-index:200;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="width:100%;max-width:390px;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:22px 18px;text-align:center;">
+    <div style="font-size:1.05rem;font-weight:800;margin-bottom:8px;">Shah Alam Roll Tracker <span style="color:#38bdf8;font-size:0.78rem;">V4.2.1</span></div>
+    <div id="bootMsg" style="font-size:0.84rem;color:#94a3b8;line-height:1.45;">⏳ Memuatkan aplikasi...</div>
+    <div id="bootActions" style="display:none;margin-top:16px;gap:8px;flex-direction:column;">
+      <button type="button" onclick="window.__resetSwAndReload()" style="width:100%;padding:12px;border:none;border-radius:10px;background:#0284c7;color:#fff;font-weight:700;font-size:0.9rem;cursor:pointer;">🔄 Bersih Cache & Muat Semula</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.__SA_BOOTED = false;
+  window.__showBootError = function(msg) {
+    var box = document.getElementById('bootBanner');
+    var msgEl = document.getElementById('bootMsg');
+    var actEl = document.getElementById('bootActions');
+    if (box) box.style.display = 'flex';
+    if (msgEl) {
+      msgEl.style.color = '#fca5a5';
+      msgEl.textContent = msg || 'Aplikasi gagal dimulakan.';
+    }
+    if (actEl) actEl.style.display = 'flex';
+  };
+  window.__resetSwAndReload = function() {
+    var done = function() {
+      location.replace(location.pathname + '?r=' + Date.now());
+    };
+    var tasks = [];
+    if ('serviceWorker' in navigator) {
+      tasks.push(
+        navigator.serviceWorker.getRegistrations()
+          .then(function(regs) { return Promise.all(regs.map(function(r) { return r.unregister(); })); })
+          .catch(function() {})
+      );
+    }
+    if (window.caches && caches.keys) {
+      tasks.push(
+        caches.keys()
+          .then(function(keys) { return Promise.all(keys.map(function(k) { return caches.delete(k); })); })
+          .catch(function() {})
+      );
+    }
+    Promise.all(tasks).then(done, done);
+  };
+  window.addEventListener('error', function(e) {
+    if (!window.__SA_BOOTED) {
+      var detail = (e && e.message) ? e.message : 'Ralat skrip tidak diketahui';
+      var loc = (e && e.lineno) ? (' (baris ' + e.lineno + ')') : '';
+      window.__showBootError('⚠️ Ralat aplikasi: ' + detail + loc);
+    }
+  });
+  window.addEventListener('unhandledrejection', function(e) {
+    if (!window.__SA_BOOTED) {
+      var r = e && e.reason ? (e.reason.message || String(e.reason)) : 'Ralat tidak dikendalikan';
+      window.__showBootError('⚠️ Ralat permulaan: ' + r);
+    }
+  });
+  setTimeout(function() {
+    if (!window.__SA_BOOTED) {
+      window.__showBootError('⚠️ Fail app.js tidak selesai dimulakan. Tekan butang di bawah untuk membersihkan cache lama.');
+    }
+  }, 4500);
+</script>
+
+<!-- Skrin Pengesahan Log Masuk (Passcode Per Staf) -->
 <div id="loginGate" class="login-gate">
   <div class="login-card">
-    <h1 class="login-title">Shah Alam Roll Tracker <span style="font-size:0.75rem; color:var(--primary);">V4.1</span></h1>
-    <p class="login-sub">Masukkan nama staf yang berdaftar berserta PIN keselamatan untuk membuka aplikasi.</p>
+    <h1 class="login-title">Shah Alam Roll Tracker <span style="font-size:0.75rem; color:var(--primary);">V4.2.1</span></h1>
+    <p class="login-sub">Masukkan nama staf dan passcode peribadi anda untuk membuka aplikasi.</p>
 
     <label for="loginStaffInput">Nama Staf (Wajib)</label>
     <input type="text" id="loginStaffInput" placeholder="Taip nama staf anda..." autocomplete="username"
-      onkeydown="if(event.key==='Enter'){ const t=document.getElementById('loginTokenInput'); if(t && !t.value.trim()){ t.focus(); } else { attemptLogin(); } }" />
+      onkeydown="if(event.key==='Enter'){ const p=document.getElementById('loginPasscodeInput'); if(p && !p.value.trim()){ p.focus(); } else { attemptLogin(); } }" />
 
-    <label for="loginTokenInput">PIN / Token Keselamatan (Wajib)</label>
+    <label for="loginPasscodeInput">Passcode Peribadi (Wajib)</label>
     <div class="pwd-wrap">
-      <input type="password" id="loginTokenInput" placeholder="Masukkan PIN / Token..." autocomplete="current-password" />
-      <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('loginTokenInput', this)" aria-label="Tunjuk PIN">👁️</button>
+      <input type="password" id="loginPasscodeInput" placeholder="Masukkan passcode anda..." autocomplete="current-password" />
+      <button type="button" id="loginPasscodeToggle" class="pwd-toggle-btn" onclick="togglePasswordVisibility('loginPasscodeInput', this)" aria-label="Tunjuk Passcode">👁️</button>
     </div>
 
     <div id="loginError" class="login-error"></div>
@@ -48,7 +113,7 @@
 <div id="appShell" style="display:none;">
   <header>
     <div>
-      <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V4.1</span></h1>
+      <h1>Shah Alam Roll Tracker <span style="font-size:0.7rem; color:var(--primary);">V4.2.1</span></h1>
       <div class="sub">Staf: <strong id="hdrStaff">-</strong> • <span id="netBadge" class="badge-online">Online</span></div>
     </div>
     <div style="display:flex; gap:6px;">
@@ -255,7 +320,7 @@
     </div>
   </div>
 
-  <!-- Dok Bawah Bersatu: Lot Switcher + Butang Hantar (Elak Bertindih pada Safe Area) -->
+  <!-- Dok Bawah Bersatu: Lot Switcher + Butang Hantar -->
   <div class="bottom-dock" id="bottomDock">
     <div class="lot-switcher-bar" id="lotSwitcherBar">
       <div class="lot-switcher-inner">
@@ -293,19 +358,13 @@
   <!-- Modal Tetapan -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
     <div class="modal">
-      <div class="card-title">Tetapan Aplikasi (V4.1)</div>
+      <div class="card-title">Tetapan Aplikasi (V4.2.1)</div>
       <label for="setStaff">Nama Staf (Disahkan)</label>
       <input type="text" id="setStaff" readonly style="opacity:0.75; cursor:not-allowed;" />
-      <div style="font-size:0.72rem; color:var(--muted); margin-top:4px;">Untuk menukar staf, tekan butang Log Keluar di bawah.</div>
+      <div style="font-size:0.72rem; color:var(--muted); margin-top:4px;">Untuk menukar staf atau masukkan passcode baharu, tekan butang Log Keluar di bawah.</div>
 
       <label for="setUrl">URL Web App Google Apps Script</label>
       <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
-
-      <label for="setToken">PIN / Token Keselamatan (Wajib)</label>
-      <div class="pwd-wrap">
-        <input type="password" id="setToken" placeholder="Masukkan PIN / Token..." autocomplete="off" />
-        <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('setToken', this)" aria-label="Tunjuk PIN">👁️</button>
-      </div>
 
       <div class="row-2" style="margin-top:16px;">
         <button class="btn btn-primary" onclick="saveSettings()">Simpan</button>
@@ -316,6 +375,6 @@
   </div>
 </div>
 
-<script src="app.js" defer></script>
+<script src="app.js?v=4.2.1" defer></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 /* SA.LOG Service Worker — cache shell aplikasi supaya boleh dibuka offline.
    Panggilan API (script.google.com) TIDAK disentuh; ia sentiasa terus ke rangkaian. */
-const CACHE_VERSION = 'sa-log-v3';
+const CACHE_VERSION = 'sa-log-v5';
 const SHELL = [
   './',
   './index.html',
-  './style.css',
-  './app.js',
+  './style.css?v=4.2.1',
+  './app.js?v=4.2.1',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -33,9 +33,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // biar API Apps Script & CDN luar
+  if (url.origin !== self.location.origin) return;
 
-  // Halaman: rangkaian dahulu (sentiasa versi terkini), jatuh ke cache jika offline
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -51,7 +50,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CSS/JS: rangkaian dahulu supaya sentiasa sepadan dengan index.html terkini; cache jika offline
   if (/\.(?:js|css)$/.test(url.pathname)) {
     event.respondWith(
       fetch(req)
@@ -62,12 +60,11 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })))
     );
     return;
   }
 
-  // Imej & manifest: cache dahulu, kemas kini di latar belakang
   event.respondWith(
     caches.match(req).then((cached) => {
       const net = fetch(req)

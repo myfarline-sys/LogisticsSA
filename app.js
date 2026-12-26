@@ -1,21 +1,30 @@
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzL2ndLCGjaq2Is6ECW3o1Imf0iWumJ4-NMtyfiMjW-uhTzB3KPjSNpVbo3wHgGGFms/exec';
 const LS_URL = 'sa_gas_url';
 const LS_STAFF = 'sa_staff_name';
-const LS_TOKEN = 'sa_api_token';
-const LS_STAFF_VERIFIED = 'sa_staff_verified_v1';
+const LS_PASSCODE = 'sa_staff_passcode';
+const LS_STAFF_VERIFIED = 'sa_staff_verified_v2';
 const LS_MASTER = 'sa_master_cache';
 const LS_QUEUE = 'sa_offline_queue';
 const LS_DRAF = 'sa_staging_draf';
 
-/* ==================== STORAN INDEXEDDB (ELAK HAD 5MB LOCALSTORAGE) ==================== */
+/* ==================== STORAN INDEXEDDB (DENGAN HAD MASA ANTI-SEKAT) ==================== */
 const IDB_NAME = 'ShahAlamTrackerDB_V4';
 const IDB_STORE = 'kv_store';
+const IDB_TIMEOUT_MS = 2500;
 let idbConn = null;
 
 function openIdb() {
   return new Promise((resolve) => {
     if (!window.indexedDB) return resolve(null);
     if (idbConn) return resolve(idbConn);
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), IDB_TIMEOUT_MS);
     try {
       const req = indexedDB.open(IDB_NAME, 1);
       req.onupgradeneeded = (e) => {
@@ -24,23 +33,41 @@ function openIdb() {
           db.createObjectStore(IDB_STORE);
         }
       };
-      req.onsuccess = (e) => { idbConn = e.target.result; resolve(idbConn); };
-      req.onerror = () => resolve(null);
-    } catch (e) { resolve(null); }
+      req.onsuccess = (e) => {
+        idbConn = e.target.result;
+        idbConn.onversionchange = () => {
+          try { idbConn.close(); } catch (err) {}
+          idbConn = null;
+        };
+        finish(idbConn);
+      };
+      req.onerror = () => finish(null);
+      req.onblocked = () => finish(null);
+    } catch (e) { finish(null); }
   });
 }
 
 async function storeSet(key, val) {
   const db = await openIdb();
   if (db) {
-    return new Promise((resolve) => {
+    const ok = await new Promise((resolve) => {
+      let settled = false;
+      const finish = (v) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(v);
+      };
+      const timer = setTimeout(() => finish(false), IDB_TIMEOUT_MS);
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         tx.objectStore(IDB_STORE).put(val, key);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      } catch (e) { resolve(false); }
+        tx.oncomplete = () => finish(true);
+        tx.onerror = () => finish(false);
+        tx.onabort = () => finish(false);
+      } catch (e) { finish(false); }
     });
+    if (ok) return true;
   }
   try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
 }
@@ -49,12 +76,21 @@ async function storeGet(key, fallback) {
   const db = await openIdb();
   if (db) {
     const val = await new Promise((resolve) => {
+      let settled = false;
+      const finish = (v) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(v);
+      };
+      const timer = setTimeout(() => finish(undefined), IDB_TIMEOUT_MS);
       try {
         const tx = db.transaction(IDB_STORE, 'readonly');
         const req = tx.objectStore(IDB_STORE).get(key);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(undefined);
-      } catch (e) { resolve(undefined); }
+        req.onsuccess = () => finish(req.result);
+        req.onerror = () => finish(undefined);
+        tx.onabort = () => finish(undefined);
+      } catch (e) { finish(undefined); }
     });
     if (val !== undefined) return val;
   }
@@ -63,7 +99,7 @@ async function storeGet(key, fallback) {
     const raw = localStorage.getItem(key);
     if (raw !== null) {
       const parsed = JSON.parse(raw);
-      await storeSet(key, parsed);
+      storeSet(key, parsed);
       return parsed;
     }
   } catch (e) {}
@@ -81,7 +117,7 @@ function safeLsRemove(key) {
 }
 
 function getGasUrl() { return safeLsGet(LS_URL, DEFAULT_GAS_URL); }
-function getApiToken() { return safeLsGet(LS_TOKEN, ''); }
+function getStaffPasscode() { return safeLsGet(LS_PASSCODE, ''); }
 
 // fetch dengan had masa supaya UI tidak tersangkut pada sambungan lemah
 function fetchT(url, opts, ms) {
@@ -99,13 +135,13 @@ function fetchT(url, opts, ms) {
     .finally(() => clearTimeout(timer));
 }
 
-// Tindakan baca melalui POST supaya token & nama staf tidak muncul dalam URL
+// Tindakan baca melalui POST supaya nama staf & passcode tidak muncul dalam URL
 function fetchRead(paramsObj) {
   return fetchT(getGasUrl(), {
     method: 'POST',
     body: JSON.stringify(Object.assign({
-      token: getApiToken(),
-      staff: safeLsGet(LS_STAFF, '')
+      staff: safeLsGet(LS_STAFF, ''),
+      passcode: getStaffPasscode()
     }, paramsObj || {}))
   });
 }
@@ -154,8 +190,14 @@ function togglePasswordVisibility(inputId, btnEl) {
   inp.type = show ? 'text' : 'password';
   if (btnEl) {
     btnEl.textContent = show ? '🙈' : '👁️';
-    btnEl.setAttribute('aria-label', show ? 'Sembunyikan PIN' : 'Tunjuk PIN');
+    btnEl.setAttribute('aria-label', show ? 'Sembunyikan Passcode' : 'Tunjuk Passcode');
   }
+}
+
+function markAppBooted() {
+  window.__SA_BOOTED = true;
+  const box = document.getElementById('bootBanner');
+  if (box) box.style.display = 'none';
 }
 
 /* ==================== KEADAAN APLIKASI ==================== */
@@ -165,7 +207,7 @@ let archiveHistory = [];
 let archiveHistoryLoaded = false;
 let staging = [];
 let offlineQueue = [];
-let lotRollsCache = {}; // Cache rolls[] mengikut lotKey (Lazy-Loaded)
+let lotRollsCache = {};
 
 let lotFilter = 'all';
 let selectedLotKey = null;
@@ -174,6 +216,8 @@ let isSyncingQueue = false;
 let isSubmitting = false;
 let inFlightDraftIds = new Set();
 let lastKnownDateIso = getLocalDateIso();
+let hasBooted = false;
+let localStatePromise = Promise.resolve();
 
 // Had paparan DOM (elak lag di telefon)
 let monitorLimit = 30;
@@ -184,27 +228,20 @@ const debouncedRenderMonitor = debounce(() => { monitorLimit = 30; renderMonitor
 const debouncedRenderMaster = debounce(() => { masterLimit = 40; renderMasterList(false); }, 250);
 const debouncedRenderModalLots = debounce(() => { modalLotLimit = 40; renderLotSwitcherModal(false); }, 200);
 
-/* ==================== LOG MASUK WAJIB (WHITELIST) & PENGENDALIAN TOKEN ==================== */
+/* ==================== LOG MASUK WAJIB (PASSCODE PER STAF) ==================== */
 function isStaffLoggedIn() {
-  return safeLsGet(LS_STAFF_VERIFIED) === '1' && Boolean(safeLsGet(LS_STAFF).trim());
+  return safeLsGet(LS_STAFF_VERIFIED) === '1'
+    && Boolean(safeLsGet(LS_STAFF).trim())
+    && Boolean(getStaffPasscode());
 }
 
 function isStaffAuthError(result) {
-  return Boolean(result && (result.code === 'STAFF_UNAUTHORIZED' || result.code === 'STAFF_LIST_EMPTY'));
-}
-
-function isTokenAuthError(result) {
-  return Boolean(result && (result.code === 'UNAUTHORIZED' || result.code === 'TOKEN_NOT_CONFIGURED'));
-}
-
-function handleTokenAuthFailure(result) {
-  const msg = (result && result.message)
-    ? result.message
-    : 'PIN / Token keselamatan tidak sah. Sila kemas kini dalam Tetapan.';
-  showToast('🔒 ' + msg, 5000);
-  openSettings();
-  const tokInp = document.getElementById('setToken');
-  if (tokInp) setTimeout(() => tokInp.focus(), 120);
+  if (!result) return false;
+  return result.code === 'STAFF_UNAUTHORIZED'
+    || result.code === 'PASSCODE_INVALID'
+    || result.code === 'PASSCODE_LIST_EMPTY'
+    || result.code === 'STAFF_LIST_EMPTY'
+    || result.code === 'UNAUTHORIZED';
 }
 
 function setLoginError(msg) {
@@ -225,14 +262,27 @@ function showLoginGate(errorMsg = '') {
   const frame = document.getElementById('saPrintFrame');
   if (frame) frame.remove();
 
-  document.getElementById('settingsModal').style.display = 'none';
-  document.getElementById('lotSwitcherModal').style.display = 'none';
+  const setModal = document.getElementById('settingsModal');
+  const lotModal = document.getElementById('lotSwitcherModal');
+  if (setModal) setModal.style.display = 'none';
+  if (lotModal) lotModal.style.display = 'none';
 
   if (appShell) appShell.style.display = 'none';
   if (gate) gate.style.display = 'flex';
 
-  document.getElementById('loginUrlInput').value = getGasUrl();
-  document.getElementById('loginTokenInput').value = getApiToken();
+  const urlInp = document.getElementById('loginUrlInput');
+  if (urlInp) urlInp.value = getGasUrl();
+
+  const passInp = document.getElementById('loginPasscodeInput');
+  if (passInp) {
+    passInp.value = '';
+    passInp.type = 'password';
+  }
+  const passToggle = document.getElementById('loginPasscodeToggle');
+  if (passToggle) {
+    passToggle.textContent = '👁️';
+    passToggle.setAttribute('aria-label', 'Tunjuk Passcode');
+  }
   setLoginError(errorMsg);
 
   const inp = document.getElementById('loginStaffInput');
@@ -247,13 +297,16 @@ function unlockAppShell() {
   const appShell = document.getElementById('appShell');
   if (gate) gate.style.display = 'none';
   if (appShell) appShell.style.display = 'block';
-  document.getElementById('hdrStaff').textContent = safeLsGet(LS_STAFF, '-');
+  const hdr = document.getElementById('hdrStaff');
+  if (hdr) hdr.textContent = safeLsGet(LS_STAFF, '-');
 }
 
 function forceLogout(reasonMsg = '') {
   safeLsRemove(LS_STAFF);
+  safeLsRemove(LS_PASSCODE);
   safeLsRemove(LS_STAFF_VERIFIED);
-  document.getElementById('hdrStaff').textContent = '-';
+  const hdr = document.getElementById('hdrStaff');
+  if (hdr) hdr.textContent = '-';
   showLoginGate(reasonMsg);
 }
 
@@ -278,31 +331,26 @@ function logoutStaff() {
 
 async function attemptLogin() {
   const nameRaw = (document.getElementById('loginStaffInput').value || '').trim();
+  const passcodeRaw = (document.getElementById('loginPasscodeInput').value || '').trim();
   const urlRaw = (document.getElementById('loginUrlInput').value || '').trim();
-  const tokenRaw = (document.getElementById('loginTokenInput').value || '').trim();
   const advDetails = document.getElementById('loginAdvDetails');
 
   if (!nameRaw) return setLoginError('Sila masukkan nama staf anda.');
+  if (!passcodeRaw) {
+    document.getElementById('loginPasscodeInput').focus();
+    return setLoginError('Sila masukkan passcode peribadi anda.');
+  }
 
   if (urlRaw) safeLsSet(LS_URL, urlRaw);
   else safeLsRemove(LS_URL);
-
-  if (tokenRaw) safeLsSet(LS_TOKEN, tokenRaw);
-  else safeLsRemove(LS_TOKEN);
 
   const url = getGasUrl();
   if (!url) {
     if (advDetails) advDetails.open = true;
     return setLoginError('Sila masukkan URL Web App Google Apps Script.');
   }
-  if (!tokenRaw) {
-    if (advDetails) advDetails.open = true;
-    const tokEl = document.getElementById('loginTokenInput');
-    if (tokEl) tokEl.focus();
-    return setLoginError('Sila masukkan PIN / Token keselamatan.');
-  }
   if (!navigator.onLine) {
-    return setLoginError('Perlukan sambungan internet untuk pengesahan log masuk pertama.');
+    return setLoginError('Perlukan sambungan internet untuk pengesahan log masuk.');
   }
 
   const btn = document.getElementById('btnLoginSubmit');
@@ -313,28 +361,30 @@ async function attemptLogin() {
   try {
     const res = await fetchT(url, {
       method: 'POST',
-      body: JSON.stringify({ action: 'verifyLogin', token: tokenRaw, staff: nameRaw })
+      body: JSON.stringify({ action: 'verifyLogin', staff: nameRaw, passcode: passcodeRaw })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const result = await res.json();
 
     if (result.status === 'ok' && result.staff) {
       safeLsSet(LS_STAFF, result.staff);
+      safeLsSet(LS_PASSCODE, passcodeRaw);
       safeLsSet(LS_STAFF_VERIFIED, '1');
       unlockAppShell();
       showToast('✅ Log masuk disahkan: ' + result.staff);
 
+      await localStatePromise;
       if (navigator.onLine && offlineQueue.length > 0) {
         await syncPendingQueue(false);
       }
       syncAll();
     } else {
-      if (isTokenAuthError(result)) {
-        if (advDetails) advDetails.open = true;
-        const tokEl = document.getElementById('loginTokenInput');
-        if (tokEl) tokEl.focus();
+      setLoginError(result.message || 'Nama staf atau passcode tidak sah.');
+      const pEl = document.getElementById('loginPasscodeInput');
+      if (pEl) {
+        pEl.value = '';
+        pEl.focus();
       }
-      setLoginError(result.message || 'Nama staf atau PIN tidak sepadan dengan senarai yang dibenarkan.');
     }
   } catch (e) {
     setLoginError('Gagal menyambung ke pelayan. Pastikan internet aktif dan URL Web App betul.');
@@ -374,7 +424,7 @@ function setupKeyboardShortcuts() {
     });
   };
 
-  bindEnter('loginTokenInput', () => attemptLogin());
+  bindEnter('loginPasscodeInput', () => attemptLogin());
   bindEnter('loginUrlInput', () => attemptLogin());
 
   bindEnter('inpFrom', () => {
@@ -397,7 +447,6 @@ function setupKeyboardShortcuts() {
 }
 
 function setupDelegatedEvents() {
-  // 1. Modal Tukar Lot Aktif
   const modalLotList = document.getElementById('modalLotList');
   if (modalLotList) {
     modalLotList.addEventListener('click', (e) => {
@@ -413,7 +462,6 @@ function setupDelegatedEvents() {
     });
   }
 
-  // 2. Autolengkap Article
   const articleDropdown = document.getElementById('articleDropdown');
   if (articleDropdown) {
     articleDropdown.addEventListener('click', (e) => {
@@ -423,7 +471,6 @@ function setupDelegatedEvents() {
     });
   }
 
-  // 3. Senarai Master Article
   const masterListBox = document.getElementById('masterListBox');
   if (masterListBox) {
     masterListBox.addEventListener('click', (e) => {
@@ -438,7 +485,6 @@ function setupDelegatedEvents() {
     });
   }
 
-  // 4. Senarai Lot Monitor & Sejarah Arkib
   const lotMonitorList = document.getElementById('lotMonitorList');
   if (lotMonitorList) {
     lotMonitorList.addEventListener('click', (e) => {
@@ -459,7 +505,6 @@ function setupDelegatedEvents() {
     });
   }
 
-  // 5. Senarai Draf (Staging) — guna _draftId supaya selamat daripada anjakan indeks
   const stagingList = document.getElementById('stagingList');
   if (stagingList) {
     stagingList.addEventListener('click', (e) => {
@@ -475,57 +520,97 @@ function setupDelegatedEvents() {
   }
 }
 
-window.addEventListener('DOMContentLoaded', async () => {
-  lastKnownDateIso = getLocalDateIso();
-  document.getElementById('inpTarikh').value = lastKnownDateIso;
-  setupDelegatedEvents();
-  setupKeyboardShortcuts();
-  await loadLocalState();
-  updateNetworkBadge();
+async function bootApp() {
+  if (hasBooted) return;
+  hasBooted = true;
 
-  window.addEventListener('online', () => {
+  try {
+    lastKnownDateIso = getLocalDateIso();
+    const dateEl = document.getElementById('inpTarikh');
+    if (dateEl) dateEl.value = lastKnownDateIso;
+
+    setupDelegatedEvents();
+    setupKeyboardShortcuts();
     updateNetworkBadge();
-    syncTodayDateIfRolledOver();
-    if (isStaffLoggedIn()) syncPendingQueue(false);
-  });
-  window.addEventListener('offline', updateNetworkBadge);
-  window.addEventListener('focus', syncTodayDateIfRolledOver);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) syncTodayDateIfRolledOver();
-  });
 
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.ac-wrap')) {
-      document.getElementById('articleDropdown').style.display = 'none';
+    window.addEventListener('online', () => {
+      updateNetworkBadge();
+      syncTodayDateIfRolledOver();
+      if (isStaffLoggedIn()) syncPendingQueue(false);
+    });
+    window.addEventListener('offline', updateNetworkBadge);
+    window.addEventListener('focus', syncTodayDateIfRolledOver);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncTodayDateIfRolledOver();
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.ac-wrap')) {
+        const dd = document.getElementById('articleDropdown');
+        if (dd) dd.style.display = 'none';
+      }
+    });
+
+    // Paparkan skrin dahulu supaya UI sentiasa muncul serta-merta walaupun IndexedDB perlahan
+    const loggedIn = isStaffLoggedIn();
+    if (!loggedIn) {
+      showLoginGate('');
+    } else {
+      unlockAppShell();
     }
-  });
+    markAppBooted();
 
-  if (!isStaffLoggedIn()) {
-    showLoginGate('');
-    return;
-  }
-  unlockAppShell();
+    localStatePromise = loadLocalState().catch(() => {});
+    await localStatePromise;
 
-  // Auto-hantar draf offline sebaik sahaja aplikasi dibuka dalam keadaan Online
-  if (navigator.onLine && offlineQueue.length > 0) {
-    await syncPendingQueue(false);
+    if (loggedIn) {
+      if (navigator.onLine && offlineQueue.length > 0) {
+        await syncPendingQueue(false);
+      }
+      syncAll();
+    }
+  } catch (err) {
+    if (typeof window.__showBootError === 'function') {
+      window.__showBootError('⚠️ Ralat permulaan: ' + (err && err.message ? err.message : String(err)));
+    }
   }
-  syncAll();
-});
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', bootApp);
+} else {
+  bootApp();
+}
 
 async function loadLocalState() {
-  document.getElementById('hdrStaff').textContent = safeLsGet(LS_STAFF, '-');
-  masterData = await storeGet(LS_MASTER, []);
-  staging = await storeGet(LS_DRAF, []);
-  offlineQueue = await storeGet(LS_QUEUE, []);
+  const hdr = document.getElementById('hdrStaff');
+  if (hdr) hdr.textContent = safeLsGet(LS_STAFF, '-');
 
-  if (!Array.isArray(masterData)) masterData = [];
-  if (!Array.isArray(staging)) staging = [];
-  if (!Array.isArray(offlineQueue)) offlineQueue = [];
+  const rawMaster = await storeGet(LS_MASTER, []);
+  const rawStaging = await storeGet(LS_DRAF, []);
+  const rawQueue = await storeGet(LS_QUEUE, []);
 
-  staging.forEach(item => {
-    if (item && !item._draftId) item._draftId = makeDraftId();
-  });
+  // Sanitasi defensif supaya data cache lama/rosak tidak mematikan paparan
+  masterData = (Array.isArray(rawMaster) ? rawMaster : [])
+    .filter(m => m && typeof m === 'object' && m.article !== undefined && m.article !== null)
+    .map(m => ({
+      article: String(m.article || '').trim(),
+      itemMaster: String(m.itemMaster || '').trim(),
+      length: String(m.length === null || m.length === undefined ? '' : m.length).trim()
+    }))
+    .filter(m => m.article);
+
+  staging = (Array.isArray(rawStaging) ? rawStaging : [])
+    .filter(item => item && typeof item === 'object')
+    .map(item => Object.assign({}, item, {
+      _draftId: item._draftId || makeDraftId(),
+      article: String(item.article || ''),
+      itemMaster: String(item.itemMaster || ''),
+      lotNo: String(item.lotNo || ''),
+      rollNo: String(item.rollNo || ''),
+      length: String(item.length === null || item.length === undefined ? '' : item.length)
+    }));
+
+  offlineQueue = (Array.isArray(rawQueue) ? rawQueue : []).filter(b => Array.isArray(b) && b.length > 0);
 
   updateMasterCounters();
   renderMasterList(false);
@@ -544,12 +629,14 @@ function saveQueueLocal() {
 
 function updateNetworkBadge() {
   const el = document.getElementById('netBadge');
+  if (!el) return;
   el.textContent = navigator.onLine ? 'Online' : 'Offline';
   el.className = navigator.onLine ? 'badge-online' : 'badge-offline';
 }
 
 function showToast(msg, duration = 3500) {
   const t = document.getElementById('toast');
+  if (!t) return;
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(window._toastTimer);
@@ -564,11 +651,8 @@ function switchMainTab(tab) {
   document.getElementById('viewMonitor').style.display = (tab === 'monitor') ? 'block' : 'none';
   document.getElementById('viewMaster').style.display = (tab === 'master') ? 'block' : 'none';
 
-  // Serasi dengan susun atur bar berasingan (semasa) dan dok bersatu (Langkah 3)
   const dock = document.getElementById('bottomDock');
-  if (dock) {
-    dock.style.display = (tab === 'input') ? 'block' : 'none';
-  }
+  if (dock) dock.style.display = (tab === 'input') ? 'block' : 'none';
   const subBar = document.getElementById('bottomSubmitBar');
   if (subBar) subBar.style.display = (tab === 'input') ? 'block' : 'none';
   const swBar = document.getElementById('lotSwitcherBar');
@@ -581,22 +665,13 @@ function switchMainTab(tab) {
 function openSettings() {
   document.getElementById('setStaff').value = safeLsGet(LS_STAFF, '');
   document.getElementById('setUrl').value = getGasUrl();
-  document.getElementById('setToken').value = getApiToken();
   document.getElementById('settingsModal').style.display = 'flex';
 }
 function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
 function saveSettings() {
   const url = document.getElementById('setUrl').value.trim();
-  const token = document.getElementById('setToken').value.trim();
-  if (!token) {
-    showToast('Sila masukkan PIN / Token keselamatan.');
-    const tokEl = document.getElementById('setToken');
-    if (tokEl) tokEl.focus();
-    return;
-  }
   if (url) safeLsSet(LS_URL, url);
   else safeLsRemove(LS_URL);
-  safeLsSet(LS_TOKEN, token);
 
   closeSettings();
   showToast('Tetapan disimpan.');
@@ -683,13 +758,14 @@ function buildModalLotCardHtml(lot) {
 
 function renderLotSwitcherModal(appendOnly = false, prevLimit = 0) {
   const box = document.getElementById('modalLotList');
+  if (!box) return;
   const q = (document.getElementById('modalLotSearch').value || '').trim().toLowerCase();
 
   const filtered = activeLots.filter(lot =>
     !q ||
-    lot.lotNo.toLowerCase().includes(q) ||
-    lot.article.toLowerCase().includes(q) ||
-    (lot.itemMaster || '').toLowerCase().includes(q)
+    String(lot.lotNo || '').toLowerCase().includes(q) ||
+    String(lot.article || '').toLowerCase().includes(q) ||
+    String(lot.itemMaster || '').toLowerCase().includes(q)
   );
 
   if (filtered.length === 0) {
@@ -1016,8 +1092,8 @@ async function saveMasterArticle() {
       method: 'POST',
       body: JSON.stringify({
         action: 'addMaster',
-        token: getApiToken(),
         staff: safeLsGet(LS_STAFF, ''),
+        passcode: getStaffPasscode(),
         article,
         itemMaster,
         length
@@ -1032,8 +1108,6 @@ async function saveMasterArticle() {
       syncAll();
     } else if (isStaffAuthError(result)) {
       forceLogout(result.message);
-    } else if (isTokenAuthError(result)) {
-      handleTokenAuthFailure(result);
     } else {
       showToast('Gagal: ' + (result.message || 'Ralat pelayan'));
     }
@@ -1055,8 +1129,8 @@ async function deleteMasterItem(articleName) {
       method: 'POST',
       body: JSON.stringify({
         action: 'deleteMaster',
-        token: getApiToken(),
         staff: safeLsGet(LS_STAFF, ''),
+        passcode: getStaffPasscode(),
         article: articleName
       })
     });
@@ -1066,8 +1140,6 @@ async function deleteMasterItem(articleName) {
       syncAll();
     } else if (isStaffAuthError(result)) {
       forceLogout(result.message);
-    } else if (isTokenAuthError(result)) {
-      handleTokenAuthFailure(result);
     } else {
       showToast('Gagal padam: ' + (result.message || 'Ralat'));
     }
@@ -1175,6 +1247,7 @@ function addSingleRoll(autoInc) {
 
 function renderStaging() {
   const list = document.getElementById('stagingList');
+  if (!list) return;
   document.getElementById('stagingCount').textContent = staging.length;
   if (!isSubmitting) {
     document.getElementById('btnSubmit').textContent = `Hantar ke Sheet (${staging.length} Rolls)`;
@@ -1271,9 +1344,9 @@ async function syncAll() {
     const res = await fetchRead({ action: 'init' });
     const data = await res.json();
     if (data.status === 'ok') {
-      masterData = data.master || [];
-      activeLots = data.activeLots || [];
-      lotRollsCache = {}; // Kosongkan cache rolls lama supaya data sentiasa segar
+      masterData = Array.isArray(data.master) ? data.master : [];
+      activeLots = Array.isArray(data.activeLots) ? data.activeLots : [];
+      lotRollsCache = {};
       archiveHistoryLoaded = false;
 
       await storeSet(LS_MASTER, masterData);
@@ -1297,11 +1370,9 @@ async function syncAll() {
         document.getElementById('statReady').textContent = data.stats.readyToArchiveCount || 0;
         document.getElementById('navLotCount').textContent = data.stats.activeLotsCount || 0;
       }
-      showToast('Data Sheet, Master & Lot Aktif dikemas kini (V4.1).');
+      showToast('Data Sheet, Master & Lot Aktif dikemas kini (V4.2.1).');
     } else if (isStaffAuthError(data)) {
       forceLogout(data.message);
-    } else if (isTokenAuthError(data)) {
-      handleTokenAuthFailure(data);
     } else {
       showToast('Gagal sync: ' + (data.message || 'Ralat pelayan'));
     }
@@ -1331,10 +1402,6 @@ async function fetchLotRolls(lotKey) {
       forceLogout(data.message);
       return null;
     }
-    if (isTokenAuthError(data)) {
-      handleTokenAuthFailure(data);
-      return null;
-    }
     showToast('Gagal muat turun rolls: ' + (data.message || 'Ralat'));
     return null;
   } catch (e) {
@@ -1359,8 +1426,6 @@ async function fetchArchiveHistory(force = false) {
       archiveHistoryLoaded = true;
     } else if (isStaffAuthError(data)) {
       forceLogout(data.message);
-    } else if (isTokenAuthError(data)) {
-      handleTokenAuthFailure(data);
     } else {
       showToast('Gagal muat turun arkib: ' + (data.message || 'Ralat'));
     }
@@ -1451,15 +1516,16 @@ function buildActiveLotCardHtml(lot, idx) {
 
 function renderMonitorLots(appendOnly = false, prevLimit = 0) {
   const container = document.getElementById('lotMonitorList');
+  if (!container) return;
   const q = (document.getElementById('searchLot').value || '').trim().toLowerCase();
 
   if (lotFilter === 'history') {
     const filteredArc = archiveHistory.filter(a =>
       !q ||
-      a.article.toLowerCase().includes(q) ||
-      a.lotNo.toLowerCase().includes(q) ||
-      (a.itemMaster || '').toLowerCase().includes(q) ||
-      (a.tabName || '').toLowerCase().includes(q)
+      String(a.article || '').toLowerCase().includes(q) ||
+      String(a.lotNo || '').toLowerCase().includes(q) ||
+      String(a.itemMaster || '').toLowerCase().includes(q) ||
+      String(a.tabName || '').toLowerCase().includes(q)
     );
 
     if (filteredArc.length === 0) {
@@ -1489,9 +1555,9 @@ function renderMonitorLots(appendOnly = false, prevLimit = 0) {
     if (lotFilter === 'ready' && !lot.isComplete) return false;
     if (lotFilter === 'sheet' && lot.isComplete) return false;
     if (q) {
-      return lot.article.toLowerCase().includes(q) ||
-        lot.lotNo.toLowerCase().includes(q) ||
-        (lot.itemMaster || '').toLowerCase().includes(q);
+      return String(lot.article || '').toLowerCase().includes(q) ||
+        String(lot.lotNo || '').toLowerCase().includes(q) ||
+        String(lot.itemMaster || '').toLowerCase().includes(q);
     }
     return true;
   });
@@ -1581,7 +1647,6 @@ function formatRollListCompact(rollNums) {
   return ranges.join(', ');
 }
 
-// Pecah teks Roll No yang terlalu panjang kepada beberapa baris supaya jadual A4 tidak melimpah
 function splitRollTextForA4(rollText, maxChars = 34) {
   if (!rollText || rollText.length <= maxChars) return [rollText || '-'];
   const tokens = rollText.split(', ');
@@ -1607,7 +1672,6 @@ async function printLotA4(lotKey, btnEl) {
   const lot = activeLots.find(l => l.lotKey === lotKey);
   if (!lot) return showToast('Data Lot tidak dijumpai.');
 
-  // Buka tetingkap SECARA SEGERAK (sebelum await) supaya tidak disekat pop-up blocker telefon
   let win = null;
   try {
     win = window.open('', '_blank');
@@ -1881,7 +1945,6 @@ async function printLotA4(lotKey, btnEl) {
     return;
   }
 
-  // Fallback tanpa pop-up (mesra iOS PWA & pelayar ketat): paparan pratonton iframe dalam aplikasi
   const existingFrame = document.getElementById('saPrintFrame');
   if (existingFrame) existingFrame.remove();
   const iframe = document.createElement('iframe');
@@ -1906,7 +1969,13 @@ async function archiveLot(article, lotNo, btnEl) {
   try {
     const res = await fetchT(url, {
       method: 'POST',
-      body: JSON.stringify({ action: 'archiveLot', token: getApiToken(), article, lotNo, staff })
+      body: JSON.stringify({
+        action: 'archiveLot',
+        staff,
+        passcode: getStaffPasscode(),
+        article,
+        lotNo
+      })
     });
     const result = await res.json();
     if (result.status === 'ok') {
@@ -1920,10 +1989,6 @@ async function archiveLot(article, lotNo, btnEl) {
       btnEl.disabled = false;
       btnEl.textContent = '📦 Pindah ke Arkib';
       forceLogout(result.message);
-    } else if (isTokenAuthError(result)) {
-      btnEl.disabled = false;
-      btnEl.textContent = '📦 Pindah ke Arkib';
-      handleTokenAuthFailure(result);
     } else {
       showToast('Gagal arkib: ' + (result.message || 'Ralat'), 4500);
       btnEl.disabled = false;
@@ -1937,7 +2002,10 @@ async function archiveLot(article, lotNo, btnEl) {
 }
 
 function updateQueueCounter() {
-  document.getElementById('statQueue').textContent = offlineQueue.reduce((sum, b) => sum + (Array.isArray(b) ? b.length : 0), 0);
+  const el = document.getElementById('statQueue');
+  if (el) {
+    el.textContent = offlineQueue.reduce((sum, b) => sum + (Array.isArray(b) ? b.length : 0), 0);
+  }
 }
 
 async function submitBatch() {
@@ -1957,7 +2025,6 @@ async function submitBatch() {
   btn.disabled = true;
   btn.textContent = 'Menghantar ke Sheet...';
 
-  // Pastikan setiap item ada _draftId unik & ambil snapshot supaya roll baharu tidak hilang semasa menunggu pelayan
   staging.forEach(item => {
     if (!item._draftId) item._draftId = makeDraftId();
     item.length = parseValidPositiveLength(item.length);
@@ -1989,8 +2056,8 @@ async function submitBatch() {
       method: 'POST',
       body: JSON.stringify({
         action: 'saveBatch',
-        token: getApiToken(),
         staff: safeLsGet(LS_STAFF, ''),
+        passcode: getStaffPasscode(),
         items: payloadItems
       })
     });
@@ -2017,22 +2084,16 @@ async function submitBatch() {
       showToast(msg, 5000);
       syncAll();
     } else if (result.code === 'BUSY') {
-      // Pelayan sedang sibuk (ScriptLock penuh) -> simpan ke queue dahulu baru buang dari staging
       offlineQueue.push(payloadItems);
       await saveQueueLocal();
       await removeSentFromStaging();
       showToast('Pelayan sibuk seketika. Disimpan ke Draf Offline untuk penghantaran semula.', 4500);
     } else if (isStaffAuthError(result)) {
-      // Kekalkan item dalam staging supaya tidak hilang, dan minta log masuk semula
       forceLogout(result.message);
-    } else if (isTokenAuthError(result)) {
-      // Kekalkan item dalam staging supaya pengguna boleh betulkan PIN
-      handleTokenAuthFailure(result);
     } else {
-      showToast('Ditolak pelayan: ' + (result.message || 'Sila semak Tetapan / data anda.'), 5000);
+      showToast('Ditolak pelayan: ' + (result.message || 'Sila semak data anda.'), 5000);
     }
   } catch (err) {
-    // Ralat rangkaian sebenar -> simpan dalam Draf Offline dahulu baru buang dari staging
     offlineQueue.push(payloadItems);
     await saveQueueLocal();
     await removeSentFromStaging();
@@ -2063,14 +2124,12 @@ async function syncPendingQueue(manualTrigger = false) {
       : 'Menghantar Draf Offline ke Sheet...'
   );
 
-  // Ambil snapshot supaya sebarang batch baharu yang ditambah semasa sync tidak terpadam
   const snapshot = [...offlineQueue];
   offlineQueue = [];
   const remaining = [];
   let totalSent = 0;
   let totalDup = 0;
   let droppedInvalid = 0;
-  let tokenErrorResult = null;
   let staffAuthErrorMsg = '';
   let rejectedCount = 0;
 
@@ -2085,8 +2144,8 @@ async function syncPendingQueue(manualTrigger = false) {
         method: 'POST',
         body: JSON.stringify({
           action: 'saveBatch',
-          token: getApiToken(),
           staff: safeLsGet(LS_STAFF, ''),
+          passcode: getStaffPasscode(),
           items: batch
         })
       });
@@ -2095,11 +2154,6 @@ async function syncPendingQueue(manualTrigger = false) {
       if (result.status === 'ok') {
         totalSent += (result.insertedCount || 0);
         totalDup += (result.duplicateCount || 0);
-      } else if (isTokenAuthError(result)) {
-        // Kekalkan batch semasa DAN semua baki batch yang belum diproses
-        remaining.push(...snapshot.slice(i));
-        tokenErrorResult = result;
-        break;
       } else if (isStaffAuthError(result)) {
         remaining.push(...snapshot.slice(i));
         staffAuthErrorMsg = result.message || 'Akses staf tidak disahkan.';
@@ -2117,7 +2171,6 @@ async function syncPendingQueue(manualTrigger = false) {
     }
   }
 
-  // Gabungkan baki yang belum dihantar dengan sebarang batch baharu yang masuk semasa proses ini
   offlineQueue = remaining.concat(offlineQueue);
   await storeSet(LS_QUEUE, offlineQueue);
   updateQueueCounter();
@@ -2125,15 +2178,13 @@ async function syncPendingQueue(manualTrigger = false) {
 
   if (staffAuthErrorMsg) {
     forceLogout(staffAuthErrorMsg);
-  } else if (tokenErrorResult) {
-    handleTokenAuthFailure(tokenErrorResult);
   } else if (totalSent > 0 || totalDup > 0) {
     const extra = remaining.length > 0 ? ` (${remaining.length} batch masih menunggu)` : '';
     const dupNote = totalDup > 0 ? ` ℹ️ ${totalDup} roll sudah wujud di Sheet — tidak digandakan.` : '';
     showToast(`✅ Draf Offline selesai: ${totalSent} roll baharu dipindah ke Sheet.${dupNote}${extra}`, 6000);
     syncAll();
   } else if (manualTrigger && remaining.length > 0) {
-    const reason = rejectedCount > 0 ? 'Sebahagian Draf Offline ditolak pelayan. Sila semak Tetapan/data.' : 'Sebahagian Draf Offline belum dapat dihantar. Cuba lagi sebentar.';
+    const reason = rejectedCount > 0 ? 'Sebahagian Draf Offline ditolak pelayan. Sila semak data.' : 'Sebahagian Draf Offline belum dapat dihantar. Cuba lagi sebentar.';
     showToast(reason, 4500);
   } else if (droppedInvalid > 0 && remaining.length === 0 && manualTrigger) {
     showToast('Draf Offline kosong telah dibersihkan.');
