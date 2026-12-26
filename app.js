@@ -147,7 +147,15 @@ function fetchRead(paramsObj) {
 }
 
 /* ==================== KESELAMATAN HTML, TARIKH TEMPATAN & PEMBANTU ==================== */
-escapeHtml
+function escapeHtml(str) {
+  const amp = String.fromCharCode(38);
+  return String(str === null || str === undefined ? '' : str)
+    .replace(/&/g, amp + 'amp;')
+    .replace(/</g, amp + 'lt;')
+    .replace(/>/g, amp + 'gt;')
+    .replace(/"/g, amp + 'quot;')
+    .replace(/'/g, amp + '#39;');
+}
 function getLocalDateIso(d = new Date()) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
